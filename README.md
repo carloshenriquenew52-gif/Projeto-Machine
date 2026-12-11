@@ -1,112 +1,50 @@
-# <Título do projeto>
+# Detecção Não Supervisionada de Compartilhamento de Contas e Multi-Contas em SaaS
 
-Insira aqui uma introdução para que o leitor entenda o contexto e os problemas identificados. Tente apresentar uma justificativa para o projeto. É desejável que também se insira um [graphical abstract](https://www.elsevier.com/authors/tools-and-resources/visual-abstract).
+Modelo de **Aprendizado de Máquina Não Supervisionado** baseado na base pública [**RBA Dataset (`das-group/rba-dataset`)**](https://github.com/das-group/rba-dataset) para detectar **conexões duplicatas**, **compartilhamento de senhas (*Account Sharing*)** e **uso de múltiplas contas (*Multi-Accounting*)** em plataformas SaaS — inspirado na estratégia adotada pela **Netflix** (*Paid Sharing / Household Fingerprinting*).
 
-## Objetivos e resultados chave
+## Estratégia ("Caminho da Netflix")
 
-Em termos simples, os "Objetivos" se relacionam com a meta do projeto, e os "Resultados-Chave" expressam como essa meta será alcançada. Os Objetivos e resultados chave devem ser definidos no início de um projeto. A ideia é escolher uma métrica associada a um projeto e defini-la como o objetivo. Isso mostra a meta que você deseja alcançar. Em seguida, os resultados-chave são definidos para mostrar como atingir o objetivo. Os resultados principais são mensuráveis ​​e geralmente limitados a três a cinco por objetivo.
+Bloquear acessos apenas por **endereço IP** gera altos índices de falsos positivos (redes móveis 4G/5G com CGNAT, IPs dinâmicos, viagens, Wi-Fi corporativo) e falsos negativos (múltiplas contas no mesmo IP residencial ou uso de VPN).
 
-Em síntese, os objetivos estão ligados as entregas e os resultados chave aos passos que precisam se seguir para conseguir alcançar os resultados.
-Exemplo de objetivos e resultados chave aplicados a projetos de ciência de dados.
+A solução modela o **contexto completo** de cada sessão, combinando:
+- **Rede & Geolocalização:** IP, sub-rede `/24`, ASN (provedor), País, Região, Cidade e Latência de Rede (**RTT**).
+- **Device Fingerprint:** Tipo de dispositivo, Sistema Operacional (nome/versão), Navegador (nome/versão) e User-Agent.
+- **Comportamento Temporal:** Entropia de contextos, proporção de uso no **Contexto Principal ("Residência")**, sessões concorrentes / trocas rápidas de contexto (< 60 min) e dispersão horária.
 
- - Realizar uma análise exploratória de dados de <conjunto de dados>
-    - Indentificar variáveis, descrevê-las e definir os tipos de dados
-    - Realizar transformação de variáveis (codificação)
-    - Tratar de valores faltantes e valores discrepantes
-    - ...
- - Criar modelo de detecção de fakenews
-    - Realizar transformação de dados textuais utilizando o tf-idf
-    - ...
- - ...
+### Duas Dimensões Modeladas
+1. **Account Sharing (1 Conta → Múltiplos Contextos):** Uma mesma conta (`User ID`) sendo utilizada de forma recorrente ou simultânea em múltiplas "residências"/dispositivos distintos.
+2. **Multi-Accounting (1 Contexto → Múltiplas Contas):** Um mesmo contexto completo (`device_fingerprint + rede`) autenticando em múltiplos `User ID`s distintos (ex.: abuso de *free-tier* ou contorno de limite de assentos).
 
-## Conteúdo
+### Modelos Não Supervisionados Utilizados
+- **K-Means** (segmentação comportamental com seleção de *k* via Elbow e Silhouette Score)
+- **Isolation Forest** (detecção de anomalias de alto risco)
+- **DBSCAN** (agrupamento baseado em densidade para detecção natural de outliers)
+- **PCA** (redução de dimensionalidade para visualização e interpretabilidade)
+- **Consenso / Risk Score (0–100)** mapeado em **3 ações de produto estilo Netflix**:
+  - **Verde (Normal):** Acesso contínuo.
+  - **Amarelo (Suspeito / Viagem):** *Step-up MFA* / código temporário de viagem.
+  - **Vermelho (Compartilhamento / Multi-Conta):** Restrição de sessão concorrente / oferta de *Assento Extra* (*Extra Member*).
 
-Utilize esta seção para descrever o que cada notebook faz. Se tiver gerado algum relatório, também utilize essa seção para descrevêlo. Isso facilitará a leitura.
+## Estrutura do Repositório
 
-## Utilização
-
-Descreva aqui quais os passos necessários (dependências externas, comandos, etc.) para replicar o seu projeto. Instalação de dependências necessárias, criação de ambientes virtuais, etc. Este modelo é baseado em um projeto utilizando o [uv](https://docs.astral.sh/uv/) como gerenciador de dependências e ambientes virtuais. Você pode utilizar o `conda`, ambientes virtuais genéricos do Python ou até mesmo containers do docker. Mas tente fazer algo que seja facilmente reprodutível.
-
-Passos básicos com o `uv`:
-
-```bash
-# Instalar o uv (caso ainda não tenha)
-# https://docs.astral.sh/uv/getting-started/installation/
-
-# Criar o ambiente virtual e instalar todas as dependências (usa o uv.lock)
-uv sync
-
-# Instalar os hooks de pre-commit (ruff + nbstripout)
-uv run pre-commit install
-
-# Listar as tarefas disponíveis do projeto
-uv run invoke --list
-
-# Exemplos de tarefas
-uv run invoke lab     # Abre o JupyterLab
-uv run invoke app     # Executa a aplicação Streamlit
-uv run invoke docs    # Serve a documentação localmente
-uv run invoke lint    # Verifica o código com o ruff
-uv run invoke test    # Executa os testes com o pytest
-
-# Adicionar uma nova dependência
-uv add <pacote>
-
-# Adicionar uma dependência de desenvolvimento ou de documentação
-uv add --group dev <pacote>
-uv add --group docs <pacote>
-```
-
-A versão do Python utilizada está fixada em [`.python-version`](.python-version); o `uv` instala e usa essa versão automaticamente.
-
-### Download do conjunto de dados
-
-Os dados não são versionados no git. Para baixar o [AIT Alert Data Set](https://github.com/ait-aecid/alert-data-set) (licença CC BY 4.0), basta executar o script [`src/data/download.py`](src/data/download.py) com o `uv`:
-
-```bash
-uv run python -m src.data.download
-```
-
-O script baixa a base, traduz colunas, rótulos e descrições para pt-BR e grava dois arquivos em `data/raw/`:
-
-- `alertas.csv`: 2.655.821 alertas dos 8 cenários (~384 MB);
-- `fases.csv`: início e fim de cada fase do ataque, por cenário.
-
-Se os arquivos já existirem, o download é pulado. Para baixar e gerar de novo, use `uv run python -m src.data.download --force`.
-
-## Desenvolvedores
- - [Contribuidor 1](http://github.com/contribuidor_1)
- - [Contribuidor 2](http://github.com/contribuidor_2)
-
-## Organização de diretórios
-
-> **Nota**: essa seção é somente para entendimento do usuário do template. Por favor removê-la quando for atualizar este `README.md`
-
-```
+```text
 .
-├── .github/                # Templates de issues/PRs e CODEOWNERS
-├── data/                   # Diretório contendo todos os arquivos de dados (Geralmente está no git ignore ou git LFS)
-│   ├── external/           # Arquivos de dados de fontes externas
-│   ├── processed/          # Arquivos de dados processados
-│   └── raw/                # Arquivos de dados originais, imutáveis
-├── docs/                   # Documentação do projeto publicada com o MkDocs
-├── models/                 # Modelos treinados e serializados, predições ou resumos de modelos
-├── notebooks/              # Diretório contendo todos os notebooks utilizados nos passos
-├── references/             # Dicionários de dados, manuais e todo o material exploratório
-├── reports/                # Análises geradas como html, latex, etc
-│   └── figures/            # Imagens utilizadas nas análises
-├── src/                    # Código fonte utilizado nesse projeto
-│   ├── data/               # Classes e funções utilizadas para download e processamento de dados
-│   ├── deployment/         # Classes e funções utilizadas para implantação do modelo
-│   └── model/              # Classes e funções utilizadas para modelagem
-├── tests/                  # Testes automatizados executados com o pytest
-├── .pre-commit-config.yaml # Hooks de qualidade executados antes de cada commit (ruff, nbstripout)
-├── .python-version         # Versão do Python utilizada pelo uv para criar o ambiente
-├── LICENSE                 # Licença do projeto
-├── mkdocs.yml              # Configuração do site de documentação
-├── pyproject.toml          # Arquivo de dependências para reprodução do projeto
-├── uv.lock                 # Arquivo com subdependências do projeto principal (lockfile do uv)
-├── README.md               # Informações gerais do projeto
-└── tasks.py                # Arquivo com funções para criação de tarefas utilizadas pelo invoke
-
+├── Trab_Aprendizado_de_Maquina.ipynb   # Notebook completo (com gráficos e outputs executados)
+├── requirements.txt                    # Dependências Python
+├── .gitignore
+└── README.md
 ```
+
+## Como Executar
+
+### Google Colab (Recomendado)
+Abra `Trab_Aprendizado_de_Maquina.ipynb` diretamente no Google Colab. O notebook faz *streaming* eficiente de uma amostra real diretamente do release oficial `v1.0.0` do `das-group/rba-dataset` via HTTP Range Request (sem precisar baixar 1,1 GB ou extrair 9 GB em disco), ou lê automaticamente `rba-dataset.csv` / `rba-dataset.zip` caso já estejam no diretório local.
+
+### Localmente
+```bash
+pip install -r requirements.txt
+jupyter notebook Trab_Aprendizado_de_Maquina.ipynb
+```
+
+## Referência do Dataset
+Stephan Wiefling, Paul René Jørgensen, Sigurd Thunem, and Luigi Lo Iacono (2022). *Pump Up Password Security! Evaluating and Enhancing Risk-Based Authentication on a Real-World Large-Scale Online Service*. ACM Transactions on Privacy and Security. DOI: `10.1145/3546069`.
