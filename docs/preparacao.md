@@ -55,8 +55,7 @@ arquivo de controle, conferência de contagem contra a origem).**</span>
 
 ## Regras de limpeza
 
-<span style="color:red">**Indique onde as regras estão implementadas e se são aplicadas em
-uma única passada.**</span>
+Regras implementadas em `src/model/account_sharing/features.py` (`prepare_events` e `build_features`), aplicadas em passagem determinística sobre o DataFrame de entrada (sem edição manual): validação/normalização do evento, derivação de contexto e agregação por conta/contexto.
 
 | # | Regra | Motivo |
 |:-:|:---|:---|
@@ -101,9 +100,7 @@ A coluna **Objetivo** referencia a numeração dos [critérios de sucesso](crite
 
 ## Tratamento de outliers
 
-<span style="color:red">**Declare se os valores extremos são legítimos, se foram removidos
-ou mantidos, e o que é usado onde o extremo distorce a leitura (mediana, corte por quantil,
-escala logarítmica).**</span>
+Valores extremos não são removidos automaticamente (podem representar comportamento suspeito legítimo para o objetivo). O tratamento é de robustez: RTT inválido/negativo/infinito vira ausente; contagens e caudas longas (unicidades, trocas rápidas, RTT) passam por `log1p`; o modelo usa `RobustScaler`; e os limiares de risco são definidos por quantis do treino (85/95), reduzindo sensibilidade a escala absoluta.
 
 ## Reprodução
 

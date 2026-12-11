@@ -24,18 +24,15 @@ escolhida e como o resultado é avaliado.
 
 ## Problema
 
-<span style="color:red">**Enuncie o problema em uma frase, no vocabulário do negócio, e
-indique a que objetivo dos [critérios de sucesso](criterios-sucesso.md) ele corresponde.**</span>
+Identificar, sem rótulos prévios, quais contas apresentam sinais de compartilhamento indevido e quais contextos de acesso apresentam sinais de multi-conta, para priorizar revisão/MFA/ação comercial. Corresponde aos Objetivos 1 e 2 de [critérios de sucesso](criterios-sucesso.md).
 
-<span style="color:red">**Aponte o notebook e o módulo onde a modelagem está
-implementada.**</span>
+Implementação: `src/model/account_sharing/model.py` (detector), `src/model/account_sharing/features.py` (preparação/features) e `src/model/account_sharing/__main__.py` (CLI). Notebooks `notebooks/04-3-modelagem-clusterizacao.ipynb` e `notebooks/04-4-modelagem-deteccao-anomalia.ipynb` existem como templates no repositório.
 
 ## Unidade de análise
 
 Um registro por **&lt;unidade de análise&gt;** (`arquivo_de_entrada`).
 
-<span style="color:red">**Justifique a escolha: por que esta unidade e não outra, e o que
-daria errado com a alternativa.**</span>
+Há duas unidades, uma por pergunta de negócio: **conta** (`User ID`) para compartilhamento e **contexto** (`full_context_id`) para multi-conta. Agregar por conta evita que contas com muitos logins dominem uma análise por evento; agregar por contexto evita confundir volume de logins com número de usuários distintos. Modelar direto no evento de login misturaria frequência com risco e não responderia “quem compartilha” / “qual contexto concentra várias contas”.
 
 ## Variáveis
 
@@ -45,12 +42,16 @@ daria errado com a alternativa.**</span>
 | &lt;dimensão pedida no critério&gt; | `nome_da_coluna` | &lt;o que ela representa&gt; |
 | — | `nome_da_coluna` | &lt;variável acrescentada e o que ela captura&gt; |
 
-<span style="color:red">**Descreva as variáveis derivadas, se houver, e o que elas separam
-que as variáveis originais não separavam.**</span>
+Derivadas principais: `subnet` (normaliza IP em rede), `device_fingerprint` (tipo+SO+navegador), `full_context_id` (fingerprint+geo+ASN+subnet), entropia e participação do contexto/usuário principal, contagens de unicidade (`n_unique_*`), `rapid_context_switches`/`rapid_geo_switches` (conta, <60 min), `rapid_account_switches`/taxa (contexto, <30 min), `users_per_login`, `rtt_std` e `hour_std`. Elas separam **diversidade e alternância** de simples volume de logins.
 
 ### Pré-processamento
 
-<span style="color:red">**Registre cada transformação e o motivo.**</span>
+- Normalização de categóricas/sentinelas (`unknown`) e limpeza de RTT/ASN/datas — evita ruído por formatação e preserva eventos.
+- Filtro de logins bem-sucedidos e elegibilidade mínima (>=2 logins por entidade) — garante histórico mínimo.
+- `log1p` em contagens e variáveis de cauda longa — reduz assimetria/extremos.
+- `RobustScaler` nas features do modelo — reduz sensibilidade a outliers.
+- `MinMaxScaler` em anomalia/sinais e composição de score 0–100 — coloca sinais em escala comparável.
+- Sem balanceamento/rótulo: abordagem não supervisionada (não há ground truth de abuso).
 
 ??? note "Transformações que costumam entrar aqui"
     - agrupamento de categorias raras em `Outros`, para que o modelo não gaste capacidade
@@ -62,8 +63,7 @@ que as variáveis originais não separavam.**</span>
 
 ## Técnica
 
-<span style="color:red">**Explique por que esta técnica se aplica ao tipo de dado do
-problema.**</span>
+O problema é não supervisionado (sem rótulo confiável de abuso) e usa perfis tabulares agregados de comportamento/contexto. **Isolation Forest** detecta anomalias multivariadas; **K-Means** segmenta perfis por similaridade; **DBSCAN** (via distância a pontos *core* do treino no espaço projetado) sinaliza perfis fora de densidade conhecida; **PCA** apoia projeção/inspeção. A combinação captura “raro/afastado” e “perfil de maior risco” sem depender de classe positiva.
 
 ```mermaid
 flowchart LR
@@ -72,8 +72,7 @@ flowchart LR
     C --> D["etapa 3<br/>caracterização do resultado"]
 ```
 
-<span style="color:red">**Detalhe cada etapa do pipeline e onde ela é ajustada — em amostra
-ou na base completa.**</span>
+Treino (`fit`, janela histórica): `build_features` → matriz de features por visão → `RobustScaler.fit` → `KMeans.fit` (k ajustado ao nº de perfis distintos) → `IsolationForest.fit` → `MinMaxScaler.fit` (anomalia e sinais) → `PCA.fit` (quando há variância) → guarda vizinhos de *core points* (DBSCAN no treino). Predict (nova janela): reaplica transformações/modelos treinados (sem refit), calcula distância ao core, score e regras de ação. Silhouette é calculada no treino quando viável (amostra até 2000 pontos).
 
 ## Avaliação do modelo
 
@@ -82,8 +81,7 @@ ou na base completa.**</span>
 | &lt;métrica&gt; | &lt;maior ou menor é melhor, e o que ela mede&gt; |
 | &lt;métrica&gt; | &lt;maior ou menor é melhor, e o que ela mede&gt; |
 
-<span style="color:red">**Descreva o desenho do experimento: divisão treino/teste, validação
-cruzada, faixa de hiperparâmetros testada e critério de escolha do modelo final.**</span>
+Não há divisão treino/teste supervisionada nem validação cruzada rotulada (problema não supervisionado). O desenho é temporal/por janela: `fit` em janela histórica e `predict` em janela nova. Parâmetros definidos no código: K-Means `n_clusters<=3` (`n_init=15`, `random_state`); Isolation Forest `n_estimators` 200/150 e `contamination` 0.05/0.03 (sharing/multi); DBSCAN `eps=0.85`, `min_samples=20`; limiares de risco por quantis 0.85/0.95 do score de sharing no treino. Métrica interna: silhouette (quando calculável).
 
 !!! warning "Ressalva de métrica"
     Use um bloco como este para registrar quando uma métrica engana no seu contexto — por
@@ -92,9 +90,7 @@ cruzada, faixa de hiperparâmetros testada e critério de escolha do modelo fina
 
 ## Interpretação do resultado
 
-<span style="color:red">**Explique como o resultado é traduzido para o negócio: importância
-de variáveis, caracterização de grupos, regras extraídas. Se houver nomeação automática de
-grupos ou classes, descreva o critério.**</span>
+Para contas, o resultado vira `risk_tier` e `recommended_action` com `reasons` textuais (nº de dispositivos, ASNs, países e trocas rápidas de contexto <60 min), permitindo revisão explicável. Para contextos, vira `multi_account_suspect`/`review_multi_accounting` quando há >=2 usuários e score >=55. Não há nomeação automática de “persona”; os clusters são ordenados por sinais comportamentais (entropia/diversidade/trocas ou nº de usuários) para compor o score.
 
 ## Saídas
 

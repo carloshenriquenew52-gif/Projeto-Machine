@@ -61,9 +61,12 @@ revertida por engano depois.
     - **média × mediana** quando existe cauda longa legítima;
     - **amostragem** em cálculos de custo quadrático, quando a leitura comparativa não muda.
 
-- <span style="color:red">**Decisão — e por quê.**</span>
-- <span style="color:red">**Decisão — e por quê.**</span>
-- <span style="color:red">**Decisão — e por quê.**</span>
+- **Entidade mínima de 2 logins bem-sucedidos** (conta/contexto) — evita calcular entropia/variabilidade com histórico insuficiente.
+- **Tratamento de ausência/sentinelas preservando registro**: categóricas vazias/`-` → `unknown`; RTT inválido → `NaN` (desvio tratado como 0); `ASN` ausente → `unknown` — evita descartar eventos por campos faltantes e mantém a rastreabilidade.
+- **Transformação `log1p` + `RobustScaler` para contagens/caudas longas** (IPs, ASNs, dispositivos, trocas rápidas, RTT) — reduz influência de extremos sem remover eventos legítimos.
+- **Troca rápida como proxy temporal** (janela de 60 min entre contextos da conta; 30 min entre contas no contexto) — aproxima alternância suspeita usando apenas timestamps (não há fim de sessão).
+- **DBSCAN usado como distância a pontos *core* do treino (sem refit no predict)** — mantém critério de outlier estável entre janelas e evita reagrupamento por lote.
+- **Score relativo com limiares por quantil (85/95) + guardas de diversidade** — prioriza revisão sem interpretar o score como probabilidade calibrada de abuso.
 
 ## Reprodução
 

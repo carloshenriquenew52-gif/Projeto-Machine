@@ -2,11 +2,11 @@
 
 ## Introdução
 
-<span style="color:red">**Adicione um texto**</span>
+Este projeto aplica aprendizado de máquina não supervisionado para detectar **compartilhamento de contas** (*account sharing*: 1 conta → múltiplos contextos) e **multi-contas** (*multi-accounting*: 1 contexto → múltiplas contas) em plataformas SaaS. A análise combina sinais de rede/geolocalização, *fingerprint* de dispositivo e comportamento temporal a partir de logs de autenticação do RBA Dataset, gerando score de risco e ação recomendada (inspiração: estratégia de *Paid Sharing* da Netflix).
 
 ## Dados do projeto
 
-<span style="color:red">**Adicione um texto**</span>
+Fonte pública: [RBA Dataset (`das-group/rba-dataset`)](https://github.com/das-group/rba-dataset), com eventos de login em CSV/ZIP (armazenados localmente em `data/external/`, não versionados). O pipeline usa apenas logins bem-sucedidos e campos como `User ID`, `Login Timestamp`, IP/ASN, país/região/cidade, tipo de dispositivo, SO/navegador e `Round-Trip Time [ms]` (opcional), derivando contexto de rede/dispositivo para as duas visões (conta e contexto).
 
 ### Levantamento inicial
 
@@ -27,7 +27,7 @@
 ### Objetivos de negócio
 
 !!! quote ""
-    <span style="color:red">**Adicione um texto**</span>
+    Identificar, de forma explicável e não supervisionada, contas com indício de compartilhamento e contextos com indício de multi-conta, priorizando revisão por risco (score 0–100) e apoiando ações de produto/segurança (permitir, exigir MFA/step-up ou revisar oferta de assento extra/abuso), sem depender apenas do IP.
 
 ## Sobre o projeto
 

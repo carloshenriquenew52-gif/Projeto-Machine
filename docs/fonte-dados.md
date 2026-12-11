@@ -19,8 +19,7 @@ organizada, qual é o grão de cada registro e como a carga é reproduzida.
 
 ## Origem
 
-<span style="color:red">**Descreva o sistema de origem, a área responsável e em que formato
-os dados são publicados.**</span>
+Dataset público **RBA Dataset** (autores: Stephan Wiefling et al., 2022; repositório `das-group/rba-dataset`), composto por eventos de autenticação/login publicados em formato tabular (CSV; também utilizável em ZIP contendo um único CSV). No projeto, o arquivo é obtido separadamente e armazenado localmente para processamento pela CLI.
 
 ```
 CAMINHO_DA_ORIGEM  (caminho de rede, URI do bucket ou string de conexão)
@@ -44,8 +43,7 @@ relação à anterior. Se colunas foram acrescentadas ou removidas, liste-as.**<
 
 ## Organização da origem
 
-<span style="color:red">**Explique o esquema de particionamento ou a estrutura de
-diretórios/tabelas da origem.**</span>
+A origem é um arquivo tabular plano (sem particionamento por diretórios no repositório). Cada registro representa um evento de login com atributos de identidade, tempo, rede, geolocalização, dispositivo/navegador e métricas de conexão.
 
 ```
 raiz_da_origem/
@@ -68,8 +66,7 @@ raiz_da_origem/
 
 Cada linha é um(a) **&lt;grão do registro&gt;** (`coluna_identificadora`).
 
-<span style="color:red">**Descreva as dimensões disponíveis e, se a tabela for
-desnormalizada, quantas dimensões estão embutidas nela.**</span>
+A tabela é **achatada** (evento de login) e embute múltiplas dimensões em um mesmo registro: identidade (`User ID`), tempo (`Login Timestamp`), rede (IP, ASN; subnet derivada), geolocalização (país, região, cidade), dispositivo (tipo, SO, navegador; fingerprint derivada) e desempenho de rede (`Round-Trip Time [ms]`, quando disponível).
 
 As métricas aditivas são:
 

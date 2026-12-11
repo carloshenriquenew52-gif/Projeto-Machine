@@ -33,8 +33,7 @@ notebook está a apuração desta página.**</span>
 
 Cada linha é um(a) **&lt;grão do registro&gt;** (`coluna_identificadora`).
 
-<span style="color:red">**Diga se a tabela é normalizada ou achatada e, se for achatada,
-quantas dimensões estão embutidas nela.**</span>
+A tabela é **achatada** (um registro por evento de login) e embute dimensões de identidade, tempo, rede, geolocalização, dispositivo/navegador e desempenho de rede. O pipeline deriva ainda `subnet`, `device_fingerprint`, `full_context_id` e `login_hour` para suportar as agregações por conta e por contexto.
 
 ### Grupos de colunas
 
@@ -65,8 +64,7 @@ como se fossem valores reais.
 | `<valor sentinela>` | &lt;o que representa na origem&gt; |
 | `<valor sentinela>` | &lt;o que representa na origem&gt; |
 
-<span style="color:red">**Diga onde essas regras estão implementadas e se há exceção
-deliberada — alguma coluna em que a sentinela é categoria legítima e deve ser preservada.**</span>
+Regras implementadas em `src/model/account_sharing/features.py` (`prepare_events`): categóricas vazias/`"-"` viram `unknown`; `ASN` não numérico/ausente vira `unknown`; `Login Successful` é normalizado por string (`true/1/1.0`); datas inválidas e IDs ausentes são descartados; `Round-Trip Time [ms]` não numérico/negativo/infinito vira `NaN` (e o desvio usa 0 quando ausente). Exceção deliberada: `unknown` é **preservado** como categoria (não removido) para não perder o evento.
 
 ### Achados que mudam a análise
 
@@ -83,17 +81,16 @@ Registre aqui o que foi descoberto na exploração e que **altera alguma decisã
     - **valores extremos legítimos**: outliers que são reais e não podem ser removidos de
       somas, mas distorcem médias.
 
-1. <span style="color:red">**Achado — e o que ele muda na análise.**</span>
-2. <span style="color:red">**Achado — e o que ele muda na análise.**</span>
-3. <span style="color:red">**Achado — e o que ele muda na análise.**</span>
+1. **Rótulos de ataque/takeover não são usados** (`Is Attack IP`, `Is Account Takeover` são ignorados) — a detecção é não supervisionada; o resultado é score de anomalia relativa, não classificação supervisionada de fraude.
+2. **Não há fim de sessão no log** — "troca rápida" é calculada por proximidade de `Login Timestamp` (proxy de alternância), não prova de sessões simultâneas ou de pessoas diferentes.
+3. **Entidades com pouco histórico são excluídas** (conta/contexto com < 2 logins bem-sucedidos) — o score só é calculado onde há evidência mínima; amostras pequenas (`--rows`/janela curta) reduzem a cobertura.
 
 ## Dimensões-chave
 
 Use esta seção para detalhar uma dimensão que exigiu tratamento próprio — porque não existia
 na origem, porque foi derivada, ou porque sustenta sozinha um critério de aceite.
 
-<span style="color:red">**Descreva a dimensão: de onde ela vem, como é derivada e por que a
-derivação foi feita assim.**</span>
+Dimensão-chave: **contexto completo de acesso** (`full_context_id`), usada para medir diversidade de uso por conta e para agrupar eventos por contexto na visão de multi-conta. Ela é derivada deterministicamente em `prepare_events` como assinatura JSON de `device_fingerprint + Country + Region + City + ASN + subnet` (evita ambiguidade de concatenação). A `device_fingerprint` é assinatura JSON de `Device Type + OS Name and Version + Browser Name and Version`; `subnet` normaliza IP para `/24` (IPv4) ou `/64` (IPv6).
 
 | Valor | Descrição | Regra de derivação |
 |:---|:---|:---|
@@ -104,6 +101,7 @@ derivação foi feita assim.**</span>
 
 O que os dados **não** permitem responder, com o impacto em cada objetivo afetado.
 
-<span style="color:red">**Declare cada limitação e qual objetivo ela afeta. Se depender de
-dado a ser fornecido por terceiro, registre também nas pendências dos
-[critérios de sucesso](criterios-sucesso.md).**</span>
+- **Sem rótulo real de abuso/compartilhamento**: impede medir precisão/recall e calibrar probabilidade; afeta validação dos Objetivos 1–2 (score é apenas indicador relativo). Ver pendências em [critérios de sucesso](criterios-sucesso.md).
+- **Sem identificador de dispositivo físico e sem fim de sessão**: fingerprint e trocas rápidas são proxies; pode confundir dispositivo compartilhado legítimo ou sessões sequenciais. Afeta interpretação dos Objetivos 1–2.
+- **NAT/VPN/CGNAT/viagem**: podem inflar diversidade de rede/geo; o modelo mitiga usando contexto completo, mas falsos alertas são possíveis. Afeta Objetivos 1–2.
+- **Janela observada é a do input (sem acúmulo entre execuções; `--rows` pode truncar histórico)**: afeta comparabilidade temporal e cobertura das entidades. Afeta Objetivos 1–3.
