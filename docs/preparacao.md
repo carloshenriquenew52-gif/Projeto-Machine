@@ -25,29 +25,22 @@ conferida.
 
 ```mermaid
 flowchart TD
-    A["Origem<br/>formato e volume"] -->|"módulo de ingestão"| B
-    B["data/raw<br/>cópia imutável"] -->|"módulo de preparação"| C
-    C["data/processed/base curada<br/>colunas selecionadas e limpas"] --> D
-    D["data/processed/agregados<br/>um por objetivo"]
+    A["RBA CSV/ZIP<br/>data/external (não versionado)"] -->|"leitura CLI (pandas)"| B
+    B["Preparação em memória<br/>prepare_events / build_features"] --> C["Features por entidade<br/>contas (User ID) e contextos (full_context_id)"]
+    C --> D["Detector / artefatos<br/>accounts.csv, contexts.csv, report.json, .joblib"]
 ```
 
-| Camada | Diretório | Papel |
+| Camada | Local | Papel |
 |:---|:---|:---|
-| Bruta | `data/raw` | cópia imutável da origem |
-| Curada | `data/processed/<base curada>` | colunas selecionadas, tipadas e limpas |
-| Agregada | `data/processed/<agregados>` | um agregado por objetivo de negócio |
+| Bruta (origem local) | `data/external/` | arquivo RBA de entrada (não versionado; não copiado para `data/raw/`) |
+| Preparação (em memória) | `src/model/account_sharing/features.py` | validação, limpeza, derivação e agregação determinística |
+| Saídas do modelo | `--output-dir` / `--model` | CSVs, `report.json` e artefato `.joblib` (sobrescritos por execução) |
 
 ## Materialização da camada bruta
 
-<span style="color:red">**Explique como a origem é copiada para `data/raw`: em que
-granularidade, em que formato e por quê.**</span>
+Não há materialização em `data/raw/`. O dataset RBA é mantido localmente em `data/external/` (não versionado) e lido diretamente pela CLI; a preparação ocorre em memória no pipeline (`prepare_events`/`build_features`), sem cópia intermediária persistida.
 
-```
-data/raw/nome_do_arquivo_particao=valor.parquet
-```
-
-<span style="color:red">**Diga se a operação é idempotente e o que garante isso (manifesto,
-arquivo de controle, conferência de contagem contra a origem).**</span>
+Não há manifesto ou arquivo de controle de carga. A transformação é determinística para o mesmo input e parâmetros (`random_state` no treino); as saídas (`accounts.csv`, `contexts.csv`, `report.json` e `.joblib`) são sobrescritas no caminho informado a cada execução.
 
 !!! note "Decisão técnica (opcional)"
     Use um bloco como este para registrar uma escolha de implementação não óbvia —
@@ -59,9 +52,13 @@ Regras implementadas em `src/model/account_sharing/features.py` (`prepare_events
 
 | # | Regra | Motivo |
 |:-:|:---|:---|
-| 1 | &lt;o que a regra faz&gt; | &lt;por que ela é necessária&gt; |
-| 2 | &lt;o que a regra faz&gt; | &lt;por que ela é necessária&gt; |
-| 3 | &lt;o que a regra faz&gt; | &lt;por que ela é necessária&gt; |
+| 1 | Validar colunas obrigatórias do esquema RBA | Falhar cedo quando o contrato de entrada não bate. |
+| 2 | Normalizar `Login Timestamp` (UTC) e filtrar `Login Successful` (`true/1/1.0`) | Usar apenas eventos válidos e bem-sucedidos. |
+| 3 | Descartar `User ID`/timestamp inválidos ou ausentes | Evitar agregações sem chave/tempo. |
+| 4 | Normalizar categóricas (`strip`; vazio/`-` → `unknown`) e ASN | Reduzir fragmentação por formatação e padronizar ausência. |
+| 5 | Tratar RTT inválido/negativo/infinito como `NaN` | Evitar distorções numéricas (desvio usa 0 na agregação). |
+| 6 | Derivar `subnet`, `device_fingerprint`, `full_context_id`, `login_hour` | Construir contexto comparável de rede/dispositivo/tempo. |
+| 7 | Agregar por `User ID` e por `full_context_id` (entidades com >=2 logins) | Produzir as unidades de análise dos objetivos 1 e 2. |
 
 ??? note "Regras que costumam aparecer aqui"
     - seleção das colunas que sustentam os objetivos, para reduzir uma tabela larga a um
@@ -73,19 +70,19 @@ Regras implementadas em `src/model/account_sharing/features.py` (`prepare_events
     - renomeação de rótulos longos, para que gráficos e tabelas fiquem legíveis;
     - derivação de colunas novas a partir das existentes.
 
-<span style="color:red">**Se houver dicionário de dados, diga onde ele fica e se registra a
-expressão que origina cada coluna curada — é o que mantém a rastreabilidade até o campo
-bruto.**</span>
+Não há dicionário de dados dedicado ao esquema RBA no repositório. O contrato de entrada está documentado no `README.md` e imposto em `src/model/account_sharing/features.py` (`REQUIRED_COLUMNS`/`CATEGORICAL_COLUMNS`); as colunas derivadas (`subnet`, `device_fingerprint`, `full_context_id`, `login_hour` e métricas agregadas) têm sua origem/expressão definidas no código de features.
 
 ## Conferências
 
-Validações executadas antes de seguir para a análise:
+Validações executadas (código/testes):
 
-- **contagem de linhas** — &lt;o que é comparado com o quê&gt;;
-- **métricas** — &lt;quais somas precisam bater entre camadas&gt;;
-- **efeito da limpeza** — &lt;cardinalidade antes e depois nas dimensões afetadas&gt;;
-- **perfil de qualidade** — &lt;onde o relatório de nulos e cardinalidade é gravado&gt;;
-- **totais dos agregados** — &lt;cada agregado reproduz o total do seu recorte&gt;.
+- **Contrato de entrada** — validação de colunas obrigatórias (`REQUIRED_COLUMNS`) em `prepare_events`; falha explícita se faltar coluna.
+- **Integridade numérica** — erro se feature não finita antes da modelagem (`ValueError: Model features must be finite`).
+- **Elegibilidade mínima** — entidades com <2 logins são excluídas; treino exige >=2 contas e >=2 contextos elegíveis.
+- **Contagens de saída** — `report.json` registra `input_events`, `scored_accounts`, `scored_contexts` e métricas/limiares do treino.
+- **Validação automatizada** — `tests/test_account_sharing.py` (e suíte `pytest`) cobre regras de limpeza, derivação e comportamento do detector com dados sintéticos.
+
+Não há (no estado atual): comparação de contagem com origem externa, perfil de qualidade persistido em arquivo, nem conferência contra base produtiva.
 
 ## Agregados
 
@@ -93,8 +90,8 @@ Um agregado por objetivo de negócio, no menor grão que aquele objetivo precisa
 
 | Agregado | Objetivo | Grão |
 |:---|:-:|:---|
-| `nome_do_agregado` | &lt;n&gt; | &lt;dimensões que compõem o grão&gt; |
-| `nome_do_agregado` | &lt;n&gt; | &lt;dimensões que compõem o grão&gt; |
+| `accounts` (`accounts.csv`) | 1 — compartilhamento de conta | `User ID` (perfil agregado de contextos/dispositivos/rede/tempo da conta) |
+| `contexts` (`contexts.csv`) | 2 — multi-accounting | `full_context_id` (perfil agregado de usuários/atividade do contexto) |
 
 A coluna **Objetivo** referencia a numeração dos [critérios de sucesso](criterios-sucesso.md).
 
@@ -105,7 +102,18 @@ Valores extremos não são removidos automaticamente (podem representar comporta
 ## Reprodução
 
 ```bash
-# comandos que refazem cada camada
-uv run invoke ingestao      # data/raw
-uv run invoke preparacao    # data/processed
+# preparar features + treinar + gerar artefatos (processamento em memória)
+uv run python -m src.model.account_sharing train \
+  --input data/external/rba-dataset.csv \
+  --model models/account_sharing/detector.joblib \
+  --output-dir models/account_sharing/train
+
+# escorar nova janela com artefato treinado
+uv run python -m src.model.account_sharing predict \
+  --input data/external/novos-logins.csv \
+  --model models/account_sharing/detector.joblib \
+  --output-dir models/account_sharing/predict
+
+# conferência automatizada das regras/modelo (dados sintéticos)
+uv run python -m pytest -q
 ```

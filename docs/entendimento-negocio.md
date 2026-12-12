@@ -1,7 +1,7 @@
 # Entendimento de negócio
 ## Marcos negociais
 ???+ abstract "Fase 1: Preparação do ambiente"
-    - [ ] Criar repositório gitlab
+    - [ ] Criar repositório github
     - [ ] Instalar ferramentas do projeto
     
 
@@ -52,15 +52,10 @@ Os recursos de um projeto de ciência de dados incluem uma combinação de recur
 #### Equipe técnica
 Um time técnico é responsável por garantir a eficiência e a qualidade de projetos de tecnologia da informação. Composto por profissionais como analistas de negócios, analistas de requisitos, arquitetos de dados, engenheiros de dados, analistas de business intelligence e cientistas de dados, o time trabalha em conjunto para compreender as necessidades dos negócios, coletar e armazenar dados relevantes, e transformá-los em insights valiosos para a tomada de decisões. Eles são essenciais para garantir a eficiência e a eficácia dos projetos de tecnologia da informação e ajudam a garantir que as soluções sejam alinhadas às estratégias de negócios. Abaixo segue o time com os repectivos nomes e funções:
 
-|Nome|Cargo/ Função|E-mail|
-|:---|:------------|:-----|
-|Membro da equipe 1|Analista de Negócios|membro1@exemplo.com|
-|Membro da equipe 2|Analista de Requisitos|membro2@exemplo.com|
-|Membro da equipe 3|Arquiteto de Dados|membro3@exemplo.com|
-|Membro da equipe 4|Engenheiro de Dados|membro4@exemplo.com|
-|Membro da equipe 5|Analista de Business Intelligence|membro5@exemplo.com|
-|Membro da equipe 6|Analista de Business Intelligence|membro6@exemplo.com|
-|Membro da equipe 7|Cientista de Dados|membro7@exemplo.com|
+| Nome               | Cargo / Função        | E-mail            |
+| :----------------- | :-------------------- | :---------------- |
+| Ian de Siqueira Vasconcelos | Analista de Negócios  | iansiqueiravasconcelos@gmail.com |
+| Aureliano Claudio de Queiroz Sousa | Documentação | aurelianoclaudio29@gmail.com |
 
 #### Esecialistas de negócio
 Especialistas de negócios são indivíduos altamente qualificados que têm um conhecimento profundo da indústria e das operações de negócios da área. Eles trabalham em colaboração com equipes de tecnologia de dados para identificar oportunidades de melhoria em processos e tomar decisões informadas com base em dados. Eles também ajudam a definir objetivos e métricas claras para o projeto de dados, garantindo que ele esteja alinhado à estratégia de negócios geral da área. A presença de especialistas de negócios é crucial em projetos de dados, pois eles ajudam a garantir que os resultados sejam valiosos e relevantes para a empresa. Abaixo segue o time de especialistas para esse projeto:
@@ -76,11 +71,10 @@ Especialistas de negócios são indivíduos altamente qualificados que têm um c
 #### Equipe de infraestrutura
 A equipe de infraestrutura é responsável por fornecer a base tecnológica necessária para o sucesso de um projeto de ciência de dados. Eles gerenciam os recursos de computação, armazenamento e rede para suportar a coleta, processamento e análise de grandes quantidades de dados. Além disso, eles também fornecem segurança e backup dos dados, garantindo que eles estejam protegidos contra possíveis falhas ou ameaças. A equipe de infraestrutura é uma parte crucial do projeto de ciência de dados, pois sem uma infraestrutura robusta e confiável, a equipe de ciência de dados não poderá realizar suas tarefas e entregar resultados significativos.
 
-|Nome    |Cargo/ Função|E-mail|
-|:-------|:------------|:-----|
-|Membro da infraestrutura 1| Líder infraestrutura| infra1@exemplo.com|
-|Membro da infraestrutura 2| Infraestrutura | infra2@exemplo.com|
-|Membro da infraestrutura 3| Devops | infra3@exemplo.com|
+| Nome               | Cargo / Função        | E-mail            |
+| :----------------- | :-------------------- | :---------------- |
+| Pedro Gabriel Carvalho Fernandes | Cientista de Dados | pmas98@hotmail.com |
+| Carlos Henrique Alves Freitas | Cientista de Dados | carloshenriquenew52@gmail.com |
 
 #### Recursos financeiros
 <span style="color:red">**Adicione um texto**</span>

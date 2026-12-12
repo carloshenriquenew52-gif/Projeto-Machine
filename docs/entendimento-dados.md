@@ -24,14 +24,13 @@ qualidade** e **o que isso impede ou permite** dentro dos objetivos do projeto.
 
 ## Dados iniciais
 
-<span style="color:red">**Indique de onde vieram os dados analisados aqui e em qual
-notebook está a apuração desta página.**</span>
+Dados de origem: RBA Dataset (`das-group/rba-dataset`), esperado localmente em `data/external/` (CSV/ZIP, não versionado). Não há notebook de apuração com saídas versionadas neste repositório; a validação/entendimento do contrato e das regras de tratamento está implementada em `src/model/account_sharing/features.py` e coberta por testes sintéticos em `tests/test_account_sharing.py`.
 
 ## Descrição dos dados
 
 ### Grão
 
-Cada linha é um(a) **&lt;grão do registro&gt;** (`coluna_identificadora`).
+Cada linha é um **evento de login** (`User ID`, `Login Timestamp`).
 
 A tabela é **achatada** (um registro por evento de login) e embute dimensões de identidade, tempo, rede, geolocalização, dispositivo/navegador e desempenho de rede. O pipeline deriva ainda `subnet`, `device_fingerprint`, `full_context_id` e `login_hour` para suportar as agregações por conta e por contexto.
 
@@ -39,17 +38,21 @@ A tabela é **achatada** (um registro por evento de login) e embute dimensões d
 
 | Dimensão | Exemplos de colunas |
 |:---|:---|
-| &lt;Dimensão de negócio&gt; | `coluna_a`, `coluna_b`, `coluna_c` |
-| &lt;Dimensão de negócio&gt; | `coluna_d`, `coluna_e` |
-| Métricas | `metrica_a`, `metrica_b` |
+| Identidade / tempo | `User ID`, `Login Timestamp`, `Login Successful`, `login_hour` (derivada) |
+| Rede | `IP Address`, `ASN`, `subnet` (derivada), `Round-Trip Time [ms]` |
+| Geolocalização | `Country`, `Region`, `City` |
+| Dispositivo / navegador | `Device Type`, `OS Name and Version`, `Browser Name and Version`, `device_fingerprint` (derivada) |
+| Contexto derivado | `full_context_id` (derivada) |
+| Rótulos (ignorados pelo modelo) | `Is Attack IP`, `Is Account Takeover` |
 
 ### Cobertura frente aos critérios de sucesso
 
 | Requisito | Situação |
 |:---|:---|
-| &lt;Requisito vindo dos critérios de sucesso&gt; | **atendida** — &lt;com que dado&gt; |
-| &lt;Requisito vindo dos critérios de sucesso&gt; | **parcial** — &lt;o que falta&gt; |
-| &lt;Requisito vindo dos critérios de sucesso&gt; | **inviável** — &lt;por quê&gt; |
+| Obj. 1 — identificar contas com indício de compartilhamento (score/tier/ação/razões) | **atendida** — `User ID` + contexto/rede/geo/dispositivo/tempo permitem agregar por conta e calcular score/tiers no pipeline. |
+| Obj. 2 — identificar contextos com indício de multi-conta | **atendida** — `full_context_id` + `User ID` permitem medir usuários distintos por contexto e gerar suspeita/ação. |
+| Obj. 3 — reprodutibilidade (treino/predict/artefatos/testes) | **atendida** — contrato de colunas + CLI (`train`/`predict`) + artefatos CSV/JSON/`.joblib` + testes automatizados. |
+| Validação de precisão em casos reais (ground truth) | **inviável/parcial** — sem rótulos confirmados de compartilhamento/multi-conta no repositório (ver pendências). |
 
 ## Qualidade dos dados
 
@@ -61,8 +64,11 @@ como se fossem valores reais.
 
 | Sentinela | Significado |
 |:---|:---|
-| `<valor sentinela>` | &lt;o que representa na origem&gt; |
-| `<valor sentinela>` | &lt;o que representa na origem&gt; |
+| `""` / `"-"` (categóricas) | Ausência/placeholder na origem; convertido para `unknown`. |
+| `ASN` ausente/não numérico | ASN indisponível/inválido; convertido para `unknown`. |
+| `Round-Trip Time [ms]` inválido/negativo/infinito | Medição inválida; convertido para `NaN` (desvio tratado como 0 na agregação). |
+| `Login Timestamp` inválido ou `User ID` ausente/vazio | Registro sem chave/tempo válido; descartado. |
+| `Login Successful` diferente de `true/1/1.0` | Evento não elegível para a análise; descartado. |
 
 Regras implementadas em `src/model/account_sharing/features.py` (`prepare_events`): categóricas vazias/`"-"` viram `unknown`; `ASN` não numérico/ausente vira `unknown`; `Login Successful` é normalizado por string (`true/1/1.0`); datas inválidas e IDs ausentes são descartados; `Round-Trip Time [ms]` não numérico/negativo/infinito vira `NaN` (e o desvio usa 0 quando ausente). Exceção deliberada: `unknown` é **preservado** como categoria (não removido) para não perder o evento.
 
@@ -94,8 +100,9 @@ Dimensão-chave: **contexto completo de acesso** (`full_context_id`), usada para
 
 | Valor | Descrição | Regra de derivação |
 |:---|:---|:---|
-| `<valor>` | &lt;o que significa&gt; | &lt;condição que o produz&gt; |
-| `<valor>` | &lt;o que significa&gt; | &lt;condição que o produz&gt; |
+| `subnet` | Rede aproximada do IP (granularidade de rede) | IPv4 → `/24`; IPv6 → `/64`; IP inválido → `unknown`. |
+| `device_fingerprint` | Assinatura do dispositivo/navegador | JSON determinístico de `[Device Type, OS Name and Version, Browser Name and Version]`. |
+| `full_context_id` | Contexto completo de acesso (unidade da visão multi-conta) | JSON determinístico de `[device_fingerprint, Country, Region, City, ASN, subnet]`. |
 
 ## Limitações
 

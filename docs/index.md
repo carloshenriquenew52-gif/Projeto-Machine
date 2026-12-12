@@ -1,4 +1,4 @@
-# Nome do projeto
+# Multi-Account Detector
 
 ## Introdução
 
@@ -14,14 +14,14 @@ Fonte pública: [RBA Dataset (`das-group/rba-dataset`)](https://github.com/das-g
     - [ ] Análise exploratória
     - [ ] Modelo preditivo
     - [ ] Modelo de classificação
-    - [ ] Modelo de agrupamento
-    - [X] Detecção de anomalias
+    - [x] Modelo de agrupamento
+    - [x] Detecção de anomalias
 
 ### Nível de acesso
 
 !!! warning "Confidencialidade"
-    - [ ] Público
-    - [] Interno (toda a organização)
+    - [x] Público
+    - [ ] Interno (toda a organização)
     - [ ] Restrito (apenas a área requisitante)
 
 ### Objetivos de negócio
@@ -35,6 +35,7 @@ Fonte pública: [RBA Dataset (`das-group/rba-dataset`)](https://github.com/das-g
 
 | Data       | Versão | Descrição                   | Autor         |
 | :--------- | :----- | :-------------------------- | :------------ |
+| 12/12/2026 | 1.3    | Adições nas páginas de documentação | Aureliano Claudio |
 | 11/12/2026 | 1.2    | Começo do preenchimento da documentação | Aureliano Claudio |
 | 11/12/2026 | 1.1    | add account sharing detection model and batch CLI | Pedro Gabriel |
 | 11/12/2026 | 1.0    | Versão inicial do documento | Carlos Henrique |
@@ -59,4 +60,3 @@ flowchart TD
 | Aureliano Claudio de Queiroz Sousa | Documentação | aurelianoclaudio29@gmail.com |
 | Pedro Gabriel Carvalho Fernandes | Cientista de Dados | pmas98@hotmail.com |
 | Carlos Henrique Alves Freitas | Cientista de Dados | carloshenriquenew52@gmail.com |
-| Lucas Gouveia | Cientista de Dados | email@exemplo.com |

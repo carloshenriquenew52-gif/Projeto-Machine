@@ -21,11 +21,11 @@ organizada, qual é o grão de cada registro e como a carga é reproduzida.
 
 Dataset público **RBA Dataset** (autores: Stephan Wiefling et al., 2022; repositório `das-group/rba-dataset`), composto por eventos de autenticação/login publicados em formato tabular (CSV; também utilizável em ZIP contendo um único CSV). No projeto, o arquivo é obtido separadamente e armazenado localmente para processamento pela CLI.
 
-```
-CAMINHO_DA_ORIGEM  (caminho de rede, URI do bucket ou string de conexão)
+```text
+data/external/<arquivo-rba>.csv   # ou .zip contendo um único CSV
 ```
 
-O caminho pode ser sobrescrito pela variável de ambiente `NOME_DA_VARIAVEL`.
+O arquivo é informado à CLI via `--input` (não há variável de ambiente para o caminho no código). O dataset não é versionado no repositório.
 
 !!! warning "Dados sensíveis"
     Não versione caminhos que contenham nome de usuário, token ou host interno
@@ -33,60 +33,64 @@ O caminho pode ser sobrescrito pela variável de ambiente `NOME_DA_VARIAVEL`.
 
 ### Extração vigente
 
-<span style="color:red">**Identifique a extração em uso (nome, data) e o que mudou em
-relação à anterior. Se colunas foram acrescentadas ou removidas, liste-as.**</span>
+Não há extração versionada no repositório. O input é um arquivo local do RBA Dataset (CSV ou ZIP com um único CSV), obtido separadamente e informado à CLI via `--input` (`python -m src.model.account_sharing ...`), com amostragem opcional pelos primeiros N eventos (`--rows`). O contrato esperado é o esquema RBA descrito neste documento; não há controle de versão de extração registrado no repo.
 
 | Coluna | Conteúdo |
 |:---|:---|
-| `nome_da_coluna` | &lt;o que ela representa&gt; |
-| `nome_da_coluna` | &lt;o que ela representa&gt; |
+| `User ID` | Identificador da conta/usuário (obrigatória). |
+| `Login Timestamp` | Data/hora do evento de login (obrigatória). |
+| `Login Successful` | Indica se o login foi bem-sucedido (obrigatória; só sucessos entram na análise). |
+| `IP Address` | Endereço IP do acesso (obrigatória). |
+| `ASN` | Autonomous System Number da rede (obrigatória). |
+| `Country` / `Region` / `City` | Geolocalização do acesso (obrigatórias). |
+| `Device Type` | Tipo de dispositivo (obrigatória). |
+| `OS Name and Version` | Sistema operacional e versão (obrigatória). |
+| `Browser Name and Version` | Navegador e versão (obrigatória). |
+| `Round-Trip Time [ms]` | Latência de rede (opcional). |
+| `Is Attack IP` / `Is Account Takeover` | Rótulos do dataset (opcionais, ignorados pelo modelo). |
 
 ## Organização da origem
 
 A origem é um arquivo tabular plano (sem particionamento por diretórios no repositório). Cada registro representa um evento de login com atributos de identidade, tempo, rede, geolocalização, dispositivo/navegador e métricas de conexão.
 
-```
-raiz_da_origem/
-├── particao_1=valor/
-│   ├── particao_2=valor/arquivo.parquet
-│   └── ...
-└── particao_1=valor/
+```text
+data/external/
+└── <arquivo-rba>.csv   # ou .zip com 1 CSV (não versionado)
 ```
 
 | Característica | Valor |
 |:---|---:|
-| Partições | &lt;n&gt; |
-| Arquivos | &lt;n&gt; |
-| Registros | &lt;n&gt; |
-| Colunas | &lt;n&gt; |
-| Volume na origem | &lt;n&gt; GB |
-| Período | &lt;aaaa a aaaa&gt; |
+| Partições | N/A (arquivo plano) |
+| Arquivos | 1 por execução (CSV ou ZIP) |
+| Registros | Depende da extração local (não versionado) |
+| Colunas | 11 obrigatórias + 1 opcional (`Round-Trip Time [ms]`) |
+| Volume na origem | Depende da extração local (não versionado) |
+| Período | Depende da extração local (não versionado) |
 
 ## Grão e conteúdo
 
-Cada linha é um(a) **&lt;grão do registro&gt;** (`coluna_identificadora`).
+Cada linha é um **evento de login** (identificado pela combinação de `User ID` e `Login Timestamp` no contexto do log).
 
 A tabela é **achatada** (evento de login) e embute múltiplas dimensões em um mesmo registro: identidade (`User ID`), tempo (`Login Timestamp`), rede (IP, ASN; subnet derivada), geolocalização (país, região, cidade), dispositivo (tipo, SO, navegador; fingerprint derivada) e desempenho de rede (`Round-Trip Time [ms]`, quando disponível).
 
-As métricas aditivas são:
+As métricas/contagens utilizadas (derivadas no pipeline) são:
 
 | Métrica | Descrição |
 |:---|:---|
-| `nome_da_metrica` | &lt;o que é contabilizado e em que unidade&gt; |
-| `nome_da_metrica` | &lt;o que é contabilizado e em que unidade&gt; |
+| Contagem de logins (`total_logins`) | Número de eventos de login bem-sucedidos por conta/contexto (contagem de eventos). |
+| `Round-Trip Time [ms]` | Latência de rede do evento, quando disponível (usada de forma agregada, ex.: desvio). |
 
 ## Fluxo de dados no projeto
 
 ```mermaid
 flowchart LR
-    A["Origem<br/>formato e volume"] --> B["data/raw<br/>o que é materializado"]
-    B --> C["data/processed/base curada<br/>colunas curadas"]
-    C --> D["data/processed/agregados<br/>um por objetivo"]
-    D --> E["notebooks<br/>figuras, tabelas e relatórios"]
+    A["RBA CSV/ZIP<br/>data/external (local)"] --> B["prepare_events/build_features<br/>validação e features em memória"]
+    B --> C["AccountSharingDetector<br/>train / predict"]
+    C --> D["Artefatos de saída<br/>accounts.csv, contexts.csv, report.json"]
+    C --> E["Modelo treinado<br/>detector.joblib"]
 ```
 
-<span style="color:red">**Indique o notebook e o módulo responsáveis pela carga, e se ela é
-idempotente (pode ser reexecutada sem duplicar dado).**</span>
+A leitura é feita pela CLI `src/model/account_sharing/__main__.py` (`pandas.read_csv`, com `User ID` como string). Não há módulo separado de ingestão para `data/raw` nem manifesto de carga. O processamento ocorre em memória por execução; a reexecução com o mesmo input e parâmetros produz resultado determinístico no treino (`random_state` fixo) e sobrescreve os artefatos gerados no diretório de saída.
 
 ## Fontes complementares
 
@@ -94,12 +98,20 @@ Dados que não vêm da origem principal, mas entram na análise.
 
 | Arquivo | Conteúdo |
 |:---|:---|
-| `data/raw/arquivo.csv` | &lt;o que contém e para que serve&gt; |
+| — | Nenhuma fonte complementar no estado atual (somente o dataset RBA). |
 
 ## Reprodução
 
 ```bash
-# comandos que refazem a carga do zero
-uv run invoke ingestao
-uv run invoke preparacao
+# treino (janela histórica) + geração de artefatos
+uv run python -m src.model.account_sharing train \
+  --input data/external/rba-dataset.csv \
+  --model models/account_sharing/detector.joblib \
+  --output-dir models/account_sharing/train
+
+# escoragem de nova janela (sem retreino)
+uv run python -m src.model.account_sharing predict \
+  --input data/external/novos-logins.csv \
+  --model models/account_sharing/detector.joblib \
+  --output-dir models/account_sharing/predict
 ```
