@@ -13,12 +13,6 @@ def lab(c):
 
 
 @task
-def app(c):
-    """Executa a aplicação Streamlit definida em src/deployment/app.py."""
-    c.run("streamlit run src/deployment/app.py")
-
-
-@task
 def docs(c):
     """Serve a documentação localmente em http://127.0.0.1:8000."""
     c.run("mkdocs serve")

@@ -14,8 +14,9 @@ def test_preparar_gera_colunas_esperadas(tmp_path):
 
 def test_preparar_remove_identificadores(tmp_path):
     df = preparar(caminho_saida=tmp_path / "out.csv")
-    for col in ["event_id", "account_id", "ip_address", "user_agent", "city", "login_timestamp"]:
+    for col in ["event_id", "ip_address", "user_agent", "city", "login_timestamp"]:
         assert col not in df.columns, f"{col} deveria ter sido removida"
+    assert "account_id" in df.columns
 
 
 def test_preparar_preserva_rotulos(tmp_path):

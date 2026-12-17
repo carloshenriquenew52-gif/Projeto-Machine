@@ -1,4 +1,5 @@
 """Preparação dos dados de multi-accounting em MMORPG (Tibia)."""
+
 from pathlib import Path
 
 import pandas as pd
@@ -6,9 +7,7 @@ import pandas as pd
 RAW = Path("data/raw/mmorpg_tibia_rba_multiaccount.csv")
 PROCESSED = Path("data/processed/dados_preparados.csv")
 
-COLUNAS_EXCLUIDAS = [
-    "event_id", "account_id", "ip_address", "user_agent", "city", "login_timestamp",
-]
+COLUNAS_EXCLUIDAS = ["event_id", "ip_address", "user_agent", "city", "login_timestamp"]
 NOMINAIS_ONEHOT = ["device_type", "country", "region"]
 ROTULOS = ["login_successful", "is_shared_ip_legit", "is_multi_account"]
 
@@ -29,9 +28,12 @@ def derivar_temporais(df: pd.DataFrame) -> pd.DataFrame:
 
 def derivar_contexto(df: pd.DataFrame) -> pd.DataFrame:
     df["device_fp"] = (
-        df["device_type"].astype(str) + "|"
-        + df["os_name"].astype(str) + "|"
-        + df["browser_name"].astype(str) + "|"
+        df["device_type"].astype(str)
+        + "|"
+        + df["os_name"].astype(str)
+        + "|"
+        + df["browser_name"].astype(str)
+        + "|"
         + df["browser_version"].astype(str)
     )
     df["contexto"] = df["device_fp"] + "|" + df["ip_address"].astype(str)
