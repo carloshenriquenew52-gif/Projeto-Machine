@@ -21,10 +21,17 @@ mapeado em três ações de produto: **verde** (< 40, acesso contínuo), **amare
 
 | Notebook | Fase | Saída |
 |---|---|---|
+| `notebooks/00-dicionario-dados.ipynb` | entendimento dos dados | dicionário e escalas (`data/processed/dicionario.csv`, `escala.csv`) |
+| `notebooks/01-analise-exploratoria.ipynb` | análise exploratória | figuras e tabelas em `docs/imagens/eda/` e `docs/tabelas/eda/` |
+| `notebooks/02-ajustes-dados.ipynb` | ajustes | `data/processed/alertas_tratado.parquet` |
 | `notebooks/02_prep.ipynb` | preparação | `data/processed/dados_preparados.csv` |
 | `notebooks/03-modelagem-multi-contas.ipynb` | modelagem | `models/multi_contas.joblib`, `models/metricas_modelagem_multi_contas.json` |
 | `notebooks/04-avaliacao-multi-contas.ipynb` | avaliação | `models/metricas_avaliacao_multi_contas.json` |
 | `notebooks/05-implantacao-multi-contas.ipynb` | implantação | `reports/fila_multi_contas.csv` |
+
+Os notebooks `00` a `02-ajustes-dados` trabalham sobre o **AIT Alert Data Set**
+(alertas de IDS; base em `data/raw/alertas.csv`, gerada por `src/data/download.py`).
+A cadeia de modelagem multi-contas (`02_prep` em diante) usa o RBA Dataset.
 
 Figuras: `reports/figures/modelagem_multi_contas/` e `reports/figures/avaliacao_multi_contas/`.
 
@@ -53,7 +60,7 @@ Mapeamento das colunas e rótulos está na docstring do módulo. Os rótulos
 | `notebooks/` | notebooks numerados pela ordem do CRISP-DM |
 | `references/` | dicionário de dados e material de apoio |
 | `reports/` | análises geradas (figuras em `reports/figures/`, filas em CSV) |
-| `src/data/` | download/conversão e preparação (`convert_rba.py`, `prepare.py`) |
+| `src/data/` | download do AIT-ADS, conversão do RBA e preparação (`download.py`, `convert_rba.py`, `prepare.py`) |
 | `src/model/` | modelagem (`multi_contas.py`) |
 | `src/deployment/` | código de implantação |
 | `tests/` | testes do pytest, espelhando `src/` |
