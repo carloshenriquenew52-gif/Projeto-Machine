@@ -1,8 +1,8 @@
-site_name: Nome do projeto
-site_description: Descrição do projeto
-site_url: http://url_do_repositorio
-repo_url: http://url_do_repositorio
-repo_name: nome-do-repositorio
+site_name: Multi-Account Detector
+site_description: Detecção não supervisionada de compartilhamento de contas e multi-contas em SaaS
+site_url: https://github.com/carloshenriquenew52-gif/Projeto-Machine
+repo_url: https://github.com/carloshenriquenew52-gif/Projeto-Machine
+repo_name: Projeto-Machine
 
 nav:
   - Descrição do projeto: index.md

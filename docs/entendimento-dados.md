@@ -24,33 +24,35 @@ qualidade** e **o que isso impede ou permite** dentro dos objetivos do projeto.
 
 ## Dados iniciais
 
-<span style="color:red">**Indique de onde vieram os dados analisados aqui e em qual
-notebook está a apuração desta página.**</span>
+Dados de origem: RBA Dataset (`das-group/rba-dataset`), esperado localmente em `data/external/` (CSV/ZIP, não versionado). Não há notebook de apuração com saídas versionadas neste repositório; a validação/entendimento do contrato e das regras de tratamento está implementada em `src/model/account_sharing/features.py` e coberta por testes sintéticos em `tests/test_account_sharing.py`.
 
 ## Descrição dos dados
 
 ### Grão
 
-Cada linha é um(a) **&lt;grão do registro&gt;** (`coluna_identificadora`).
+Cada linha é um **evento de login** (`User ID`, `Login Timestamp`).
 
-<span style="color:red">**Diga se a tabela é normalizada ou achatada e, se for achatada,
-quantas dimensões estão embutidas nela.**</span>
+A tabela é **achatada** (um registro por evento de login) e embute dimensões de identidade, tempo, rede, geolocalização, dispositivo/navegador e desempenho de rede. O pipeline deriva ainda `subnet`, `device_fingerprint`, `full_context_id` e `login_hour` para suportar as agregações por conta e por contexto.
 
 ### Grupos de colunas
 
 | Dimensão | Exemplos de colunas |
 |:---|:---|
-| &lt;Dimensão de negócio&gt; | `coluna_a`, `coluna_b`, `coluna_c` |
-| &lt;Dimensão de negócio&gt; | `coluna_d`, `coluna_e` |
-| Métricas | `metrica_a`, `metrica_b` |
+| Identidade / tempo | `User ID`, `Login Timestamp`, `Login Successful`, `login_hour` (derivada) |
+| Rede | `IP Address`, `ASN`, `subnet` (derivada), `Round-Trip Time [ms]` |
+| Geolocalização | `Country`, `Region`, `City` |
+| Dispositivo / navegador | `Device Type`, `OS Name and Version`, `Browser Name and Version`, `device_fingerprint` (derivada) |
+| Contexto derivado | `full_context_id` (derivada) |
+| Rótulos (ignorados pelo modelo) | `Is Attack IP`, `Is Account Takeover` |
 
 ### Cobertura frente aos critérios de sucesso
 
 | Requisito | Situação |
 |:---|:---|
-| &lt;Requisito vindo dos critérios de sucesso&gt; | **atendida** — &lt;com que dado&gt; |
-| &lt;Requisito vindo dos critérios de sucesso&gt; | **parcial** — &lt;o que falta&gt; |
-| &lt;Requisito vindo dos critérios de sucesso&gt; | **inviável** — &lt;por quê&gt; |
+| Obj. 1 — identificar contas com indício de compartilhamento (score/tier/ação/razões) | **atendida** — `User ID` + contexto/rede/geo/dispositivo/tempo permitem agregar por conta e calcular score/tiers no pipeline. |
+| Obj. 2 — identificar contextos com indício de multi-conta | **atendida** — `full_context_id` + `User ID` permitem medir usuários distintos por contexto e gerar suspeita/ação. |
+| Obj. 3 — reprodutibilidade (treino/predict/artefatos/testes) | **atendida** — contrato de colunas + CLI (`train`/`predict`) + artefatos CSV/JSON/`.joblib` + testes automatizados. |
+| Validação de precisão em casos reais (ground truth) | **inviável/parcial** — sem rótulos confirmados de compartilhamento/multi-conta no repositório (ver pendências). |
 
 ## Qualidade dos dados
 
@@ -62,11 +64,13 @@ como se fossem valores reais.
 
 | Sentinela | Significado |
 |:---|:---|
-| `<valor sentinela>` | &lt;o que representa na origem&gt; |
-| `<valor sentinela>` | &lt;o que representa na origem&gt; |
+| `""` / `"-"` (categóricas) | Ausência/placeholder na origem; convertido para `unknown`. |
+| `ASN` ausente/não numérico | ASN indisponível/inválido; convertido para `unknown`. |
+| `Round-Trip Time [ms]` inválido/negativo/infinito | Medição inválida; convertido para `NaN` (desvio tratado como 0 na agregação). |
+| `Login Timestamp` inválido ou `User ID` ausente/vazio | Registro sem chave/tempo válido; descartado. |
+| `Login Successful` diferente de `true/1/1.0` | Evento não elegível para a análise; descartado. |
 
-<span style="color:red">**Diga onde essas regras estão implementadas e se há exceção
-deliberada — alguma coluna em que a sentinela é categoria legítima e deve ser preservada.**</span>
+Regras implementadas em `src/model/account_sharing/features.py` (`prepare_events`): categóricas vazias/`"-"` viram `unknown`; `ASN` não numérico/ausente vira `unknown`; `Login Successful` é normalizado por string (`true/1/1.0`); datas inválidas e IDs ausentes são descartados; `Round-Trip Time [ms]` não numérico/negativo/infinito vira `NaN` (e o desvio usa 0 quando ausente). Exceção deliberada: `unknown` é **preservado** como categoria (não removido) para não perder o evento.
 
 ### Achados que mudam a análise
 
@@ -83,27 +87,28 @@ Registre aqui o que foi descoberto na exploração e que **altera alguma decisã
     - **valores extremos legítimos**: outliers que são reais e não podem ser removidos de
       somas, mas distorcem médias.
 
-1. <span style="color:red">**Achado — e o que ele muda na análise.**</span>
-2. <span style="color:red">**Achado — e o que ele muda na análise.**</span>
-3. <span style="color:red">**Achado — e o que ele muda na análise.**</span>
+1. **Rótulos de ataque/takeover não são usados** (`Is Attack IP`, `Is Account Takeover` são ignorados) — a detecção é não supervisionada; o resultado é score de anomalia relativa, não classificação supervisionada de fraude.
+2. **Não há fim de sessão no log** — "troca rápida" é calculada por proximidade de `Login Timestamp` (proxy de alternância), não prova de sessões simultâneas ou de pessoas diferentes.
+3. **Entidades com pouco histórico são excluídas** (conta/contexto com < 2 logins bem-sucedidos) — o score só é calculado onde há evidência mínima; amostras pequenas (`--rows`/janela curta) reduzem a cobertura.
 
 ## Dimensões-chave
 
 Use esta seção para detalhar uma dimensão que exigiu tratamento próprio — porque não existia
 na origem, porque foi derivada, ou porque sustenta sozinha um critério de aceite.
 
-<span style="color:red">**Descreva a dimensão: de onde ela vem, como é derivada e por que a
-derivação foi feita assim.**</span>
+Dimensão-chave: **contexto completo de acesso** (`full_context_id`), usada para medir diversidade de uso por conta e para agrupar eventos por contexto na visão de multi-conta. Ela é derivada deterministicamente em `prepare_events` como assinatura JSON de `device_fingerprint + Country + Region + City + ASN + subnet` (evita ambiguidade de concatenação). A `device_fingerprint` é assinatura JSON de `Device Type + OS Name and Version + Browser Name and Version`; `subnet` normaliza IP para `/24` (IPv4) ou `/64` (IPv6).
 
 | Valor | Descrição | Regra de derivação |
 |:---|:---|:---|
-| `<valor>` | &lt;o que significa&gt; | &lt;condição que o produz&gt; |
-| `<valor>` | &lt;o que significa&gt; | &lt;condição que o produz&gt; |
+| `subnet` | Rede aproximada do IP (granularidade de rede) | IPv4 → `/24`; IPv6 → `/64`; IP inválido → `unknown`. |
+| `device_fingerprint` | Assinatura do dispositivo/navegador | JSON determinístico de `[Device Type, OS Name and Version, Browser Name and Version]`. |
+| `full_context_id` | Contexto completo de acesso (unidade da visão multi-conta) | JSON determinístico de `[device_fingerprint, Country, Region, City, ASN, subnet]`. |
 
 ## Limitações
 
 O que os dados **não** permitem responder, com o impacto em cada objetivo afetado.
 
-<span style="color:red">**Declare cada limitação e qual objetivo ela afeta. Se depender de
-dado a ser fornecido por terceiro, registre também nas pendências dos
-[critérios de sucesso](criterios-sucesso.md).**</span>
+- **Sem rótulo real de abuso/compartilhamento**: impede medir precisão/recall e calibrar probabilidade; afeta validação dos Objetivos 1–2 (score é apenas indicador relativo). Ver pendências em [critérios de sucesso](criterios-sucesso.md).
+- **Sem identificador de dispositivo físico e sem fim de sessão**: fingerprint e trocas rápidas são proxies; pode confundir dispositivo compartilhado legítimo ou sessões sequenciais. Afeta interpretação dos Objetivos 1–2.
+- **NAT/VPN/CGNAT/viagem**: podem inflar diversidade de rede/geo; o modelo mitiga usando contexto completo, mas falsos alertas são possíveis. Afeta Objetivos 1–2.
+- **Janela observada é a do input (sem acúmulo entre execuções; `--rows` pode truncar histórico)**: afeta comparabilidade temporal e cobertura das entidades. Afeta Objetivos 1–3.

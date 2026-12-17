@@ -23,7 +23,7 @@ entrega chega ao usuário**, como ela é mantida em funcionamento e como o proje
 
 ## Plano de implantação
 
-<span style="color:red">**Descreva a forma da entrega e por que ela foi escolhida.**</span>
+Entrega atual em formato **batch (CLI + biblioteca Python)**: adequada ao estado do projeto (sem serviço online) e ao uso de janelas de log. O comando processa CSV/ZIP no esquema RBA e publica artefatos analíticos (`accounts.csv`, `contexts.csv`, `report.json`) e o modelo treinado (`.joblib`). Há um stub de app Streamlit (`src/deployment/app.py`), mas sem integração com o detector.
 
 | Entrega | Consumidor | Meio | Frequência |
 |:---|:---|:---|:---|
@@ -36,8 +36,7 @@ flowchart LR
     C --> D["consumidor<br/>quem decide"]
 ```
 
-<span style="color:red">**Indique o que dispara a atualização (execução manual, agendamento,
-chegada de dado novo) e onde o artefato é publicado.**</span>
+Atualização por **execução manual** via CLI (`train` para janela histórica; `predict` para nova janela). Os artefatos são publicados localmente no diretório informado em `--output-dir` (CSVs/relatório) e o modelo em `--model` (joblib). Não há agendamento/trigger automático no repositório.
 
 ## Monitoramento e manutenção
 
