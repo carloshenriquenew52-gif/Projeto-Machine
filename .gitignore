@@ -200,8 +200,8 @@ docs/imagens/eda/*
 docs/tabelas/eda/*
 !docs/tabelas/eda/.gitkeep
 
-### Saídas dos notebooks de modelagem, avaliação e implantação (04-1 a 06) ###
-# Figuras, modelos treinados, métricas e relatórios são regenerados ao executar os notebooks
+### Saídas dos notebooks de modelagem, avaliação e implantação (03/04/05 multi-contas) ###
+# Figuras, modelos treinados e métricas são regenerados ao executar os notebooks
 # (eles criam as pastas); só os .gitkeep são versionados.
 docs/imagens/modelagem/
 docs/imagens/avaliacao/

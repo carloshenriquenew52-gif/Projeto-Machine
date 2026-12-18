@@ -10,7 +10,7 @@
 
 | login\_timestamp | temporal | derivada em hora/dia\_semana/minuto\_do\_dia | base para features temporais |
 
-| account\_id | nominal (alta cardinalidade) | removida | chave de agregação |
+| account\_id | nominal (alta cardinalidade) | mantida | chave de agregação por conta (avaliação e fila por conta) |
 
 | ip\_address | nominal (alta cardinalidade) | removida | usada no contexto |
 
