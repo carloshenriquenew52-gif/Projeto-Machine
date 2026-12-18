@@ -1,142 +1,86 @@
 # Entendimento de negócio
+
 ## Marcos negociais
-???+ abstract "Fase 1: Preparação do ambiente"
-    - [ ] Criar repositório github
-    - [ ] Instalar ferramentas do projeto
-    
 
-???+ abstract "Fase 2: Entendimento de negócio"
-    - [ ] Elaborar projeto inicial
-    - [ ] Produzir relatório mineração dos dados
-
-???+ abstract "Fase 3: Entendimento dos dados"    
-    - [ ] Gerar conjunto de dados
-    - [ ] Produzir relatório qualidade dos dados
-    - [ ] Realizar descrição dos dados
-    - [ ] Realizar análise exploratória
-    - [ ] Produzir relatório do entendimento dos dados
-
-???+ abstract "Fase 4: Preparação dos dados"
-    - [ ] Gerar script de limpeza dos dados
-    - [ ] Gerar conjunto de dados processado
-    - [ ] Produzir relatório preparação dos dados
-
-???+ abstract "Fase 5: Modelagem"
-    - [ ] Gerar desenho do experimento da modelagem
-    - [ ] Gerar script da modelagem
-    - [ ] Produzir relatório com os resultados
-
-???+ abstract "Fase 6: Avaliação"
-    - [ ] Produzir relatório da avaliação dos resultados
-    - [ ] Produzir relatório das próximas etapas
-
-???+ abstract "Fase 7: Implementação"
-    - [ ] Gerar desenho da implementação
-    - [ ] Desenvolver script da implementação
-    - [ ] Produzir relatório de monitoramento e manutenção dos modelos
-    - [ ] Produzir relatório final contendo todas as fases anteriores
+Os marcos de execução do projeto são acompanhados em [Status do projeto](status.md). Esta página registra o contexto de negócio e os requisitos.
 
 ## Avaliar a situação
-A avaliação da situação de um projeto de ciência de dados é crucial para garantir o sucesso do projeto e maximizar o retorno sobre o investimento. Aqui estão algumas razões pelas quais é importante avaliar a situação de um projeto de ciência de dados:
 
-- Recursos
-- Requisitos do projeto
-- Riscos
-- Análise custo-benefício
+Resumo da situação (baseado no que está definido no repositório):
 
-Em resumo, a avaliação da situação de um projeto de ciência de dados é uma etapa crítica no processo de tomada de decisão e pode ajudar a maximizar o sucesso e o retorno sobre o investimento. Por isso, é importante dedicar tempo e esforços adequados para avaliar a situação do projeto antes de iniciá-lo.
+- **Problema**: compartilhamento indevido de contas e uso de múltiplas contas por contexto em SaaS, com risco de abuso de plano/assentos e falsos positivos se a regra for apenas por IP.
+- **Contexto**: dataset público RBA (`das-group/rba-dataset`) usado como base de estudo; não há operação produtiva conectada.
+- **Estado atual**: duas frentes implementadas (CLI `account_sharing` e notebooks/módulo `multi_contas`) com documentação e testes; validação com ground truth real permanece em aberto.
 
 ### Recursos
-Os recursos de um projeto de ciência de dados incluem uma combinação de recursos humanos, tecnológicos e financeiros. Recursos humanos incluem equipes de especialistas em ciência de dados, tecnologia da informação e negócios, que trabalham juntos para garantir o sucesso do projeto. Recursos tecnológicos incluem softwares de análise de dados, armazenamento de dados, infraestrutura de computação em nuvem e ferramentas de visualização de dados. Recursos financeiros incluem orçamentos para compra de tecnologia, contratação de equipes e gastos operacionais. É importante alocar adequadamente estes recursos para garantir o sucesso do projeto e maximizar o retorno sobre o investimento.
 
 #### Equipe técnica
-Um time técnico é responsável por garantir a eficiência e a qualidade de projetos de tecnologia da informação. Composto por profissionais como analistas de negócios, analistas de requisitos, arquitetos de dados, engenheiros de dados, analistas de business intelligence e cientistas de dados, o time trabalha em conjunto para compreender as necessidades dos negócios, coletar e armazenar dados relevantes, e transformá-los em insights valiosos para a tomada de decisões. Eles são essenciais para garantir a eficiência e a eficácia dos projetos de tecnologia da informação e ajudam a garantir que as soluções sejam alinhadas às estratégias de negócios. Abaixo segue o time com os repectivos nomes e funções:
 
-| Nome               | Cargo / Função        | E-mail            |
-| :----------------- | :-------------------- | :---------------- |
-| Ian de Siqueira Vasconcelos | Analista de Negócios  | iansiqueiravasconcelos@gmail.com |
+| Nome | Cargo / Função | E-mail |
+| :--- | :--- | :--- |
+| Ian de Siqueira Vasconcelos | Analista de Negócios | iansiqueiravasconcelos@gmail.com |
 | Aureliano Claudio de Queiroz Sousa | Documentação | aurelianoclaudio29@gmail.com |
-
-#### Esecialistas de negócio
-Especialistas de negócios são indivíduos altamente qualificados que têm um conhecimento profundo da indústria e das operações de negócios da área. Eles trabalham em colaboração com equipes de tecnologia de dados para identificar oportunidades de melhoria em processos e tomar decisões informadas com base em dados. Eles também ajudam a definir objetivos e métricas claras para o projeto de dados, garantindo que ele esteja alinhado à estratégia de negócios geral da área. A presença de especialistas de negócios é crucial em projetos de dados, pois eles ajudam a garantir que os resultados sejam valiosos e relevantes para a empresa. Abaixo segue o time de especialistas para esse projeto:
-
-<span style="color:red">**Adicione um texto**</span>
-
-|Nome    |Cargo/ Função|E-mail|
-|:-------|:------------|:-----|
-|Especialista de negócio 1| Função 1| email@exemplo.com|
-|Especialista de negócio 2| Função 2| email@exemplo.com|
-|Especialista de negócio 3| Função 3| email@exemplo.com|
-
-#### Equipe de infraestrutura
-A equipe de infraestrutura é responsável por fornecer a base tecnológica necessária para o sucesso de um projeto de ciência de dados. Eles gerenciam os recursos de computação, armazenamento e rede para suportar a coleta, processamento e análise de grandes quantidades de dados. Além disso, eles também fornecem segurança e backup dos dados, garantindo que eles estejam protegidos contra possíveis falhas ou ameaças. A equipe de infraestrutura é uma parte crucial do projeto de ciência de dados, pois sem uma infraestrutura robusta e confiável, a equipe de ciência de dados não poderá realizar suas tarefas e entregar resultados significativos.
-
-| Nome               | Cargo / Função        | E-mail            |
-| :----------------- | :-------------------- | :---------------- |
 | Pedro Gabriel Carvalho Fernandes | Cientista de Dados | pmas98@hotmail.com |
 | Carlos Henrique Alves Freitas | Cientista de Dados | carloshenriquenew52@gmail.com |
 
+#### Especialistas de negócio
+
+Não há especialistas de negócio/solicitantes formais registrados no repositório. **Em aberto** (definir responsável de produto/segurança para validar política de ação e falsos positivos).
+
+#### Equipe de infraestrutura
+
+Não há equipe de infraestrutura dedicada registrada. O projeto é executado localmente (Python/uv/Jupyter), sem ambiente produtivo definido.
+
 #### Recursos financeiros
-<span style="color:red">**Adicione um texto**</span>
+
+Não definido no repositório (em aberto).
 
 ### Requisitos do projeto
-A análise de requisitos é uma etapa iterativa e pode exigir várias revisões para garantir que todos os requisitos sejam cobertos e validados pelos stakeholders. Além disso, é importante manter uma comunicação clara e frequente com todas as partes interessadas para garantir que todos os requisitos sejam identificados e considerados no projeto.
 
 #### Necessidades de negócio
-- Detectar indícios de **compartilhamento de conta** (mesma conta usada em múltiplos contextos/dispositivos/redes) e **multi-accounting** (mesmo contexto usado por múltiplas contas), reduzindo abuso de acesso/limites de plano.
+- Detectar indícios de **compartilhamento de conta** (mesma conta usada em múltiplos contextos/dispositivos/redes) e **multi-contas** (mesmo contexto usado por múltiplas contas), reduzindo abuso de acesso/limites de plano.
 - Evitar bloqueio baseado apenas em IP, minimizando falsos positivos em cenários legítimos (CGNAT, IP dinâmico, viagem, Wi-Fi corporativo, VPN).
-- Priorizar casos para revisão por meio de score de risco (0–100) e ação recomendada, com razões explicáveis por conta/contexto.
+- Priorizar casos para revisão por meio de score de risco e ação recomendada, com razões explicáveis por conta/contexto.
 
 #### Requisitos funcionais
-- Treinar o detector não supervisionado a partir de uma janela histórica de logins e salvar artefato reutilizável (`.joblib`).
-- Pontuar uma nova janela de logins sem retreinamento, carregando o artefato salvo.
-- Aceitar entrada em CSV (ou ZIP com um único CSV) no esquema do RBA Dataset, com opção de limitar eventos lidos (`--rows`).
+- **Frente `account_sharing` (CLI)**: treinar detector não supervisionado a partir de janela histórica RBA e salvar artefato `.joblib`; pontuar nova janela sem retreino (`predict`).
+- Aceitar entrada CSV (ou ZIP com um único CSV) no esquema RBA, com opção de limitar eventos (`--rows`).
 - Gerar saídas por execução: `accounts.csv` (score/tier/ação/razões por conta), `contexts.csv` (suspeita de multi-conta por contexto) e `report.json` (métricas/contagens/limiares).
-- Permitir uso programático via API Python (`fit`, `predict`, `fit_predict`, `save`, `load`).
+- **Frente `multi_contas` (notebooks/módulo)**: converter RBA oficial para amostra do projeto (`convert_rba.py`), preparar dados (`02_prep`), modelar/pontuar (K-Means/Isolation Forest/DBSCAN, score 0–100, ações verde/amarelo/vermelho) e avaliar/simular implantação (notebooks 03–05).
+- Permitir uso programático via API Python (`fit`, `predict`, `fit_predict`, `save`, `load`) no pacote `account_sharing`.
 
 #### Requisitos técnicos
-No que tange ao campo ciência de dados dentro de projetos que envolvem essa área, almeja-se extrair insights significativos sobre os dados do projeto, para os interessados das áreas de negócio, utilizando-se uma abordagem multidisciplinar que combina princípios e práticas das áreas de matemática, estatística, inteligência artificial e engenharia da computação.
 
-|Ferramenta            | Descrição                            |
-|:---------------------|:--------------------------------     |
-|:simple-github: Gitlab|Gerenciar o controle de versões.      |
-|:simple-uv: uv|Para gerenciamento de libs do projeto.|
-|:simple-python: uv python|Controle de versões do python.        |
-|:simple-jupyter:Jupyter notebook|Ambiente para escrever os scripts necessários.|
-|:fontawesome-solid-list-check: Python|Realizar as atividades de ETL, análise exploratória dos dados e construção de modelos preditivos, bem como atividades relacionadas.|
-|:material-bookshelf: Bibliotecas|Pandas, numpy Scrapy, Selenium, requests, scikit-learn, Matplotlib, Seaborn, Plotly, Folium.|
+| Ferramenta | Descrição |
+|:---|:---|
+| :simple-github: GitHub | Controle de versão do repositório. |
+| :simple-uv: uv | Gerenciamento de dependências/ambiente Python. |
+| :simple-python: Python | ETL, preparação, modelagem e avaliação. |
+| :simple-jupyter: Jupyter Notebook | Execução dos notebooks de preparação/modelagem/avaliação/implantação. |
+| :material-bookshelf: Bibliotecas | pandas, numpy, scikit-learn, joblib, matplotlib/seaborn (notebooks), pytest. |
 
 #### Requisitos de dados
-- Colunas obrigatórias: `User ID`, `Login Timestamp`, `Login Successful`, `IP Address`, `ASN`, `Country`, `Region`, `City`, `Device Type`, `OS Name and Version`, `Browser Name and Version`.
-- Coluna opcional: `Round-Trip Time [ms]` (ausência/valores inválidos tratados no pipeline).
-- Campos `Is Attack IP` e `Is Account Takeover`, quando presentes, são ignorados pelo modelo.
-- Regras de inclusão: apenas logins bem-sucedidos; datas inválidas e IDs ausentes são descartados; datas sem fuso interpretadas em UTC.
-- Normalização: IPv4 agrupado em `/24` e IPv6 em `/64`; cada entidade (conta/contexto) precisa de >=2 logins bem-sucedidos; treino exige >=2 contas e >=2 contextos elegíveis.
+- **Esquema RBA bruto (CLI `account_sharing`)** — colunas obrigatórias: `User ID`, `Login Timestamp`, `Login Successful`, `IP Address`, `ASN`, `Country`, `Region`, `City`, `Device Type`, `OS Name and Version`, `Browser Name and Version`; opcional: `Round-Trip Time [ms]`. Campos `Is Attack IP` e `Is Account Takeover`, quando presentes, são ignorados pela CLI.
+- **Esquema amostra convertida (frente `multi_contas`)**: `data/raw/mmorpg_tibia_rba_multiaccount.csv` (19 colunas, incluindo `is_multi_account` como proxy e `is_shared_ip_legit`).
+- Regras: usar logins bem-sucedidos; descartar datas/IDs inválidos; normalizar IP (`/24` IPv4, `/64` IPv6); exigir histórico mínimo por entidade na CLI (>=2 logins; treino >=2 contas e >=2 contextos elegíveis).
 
 ### Riscos
-Os projetos de ciência de dados apresentam alguns riscos que devem ser considerados e gerenciados para garantir o sucesso do projeto. Alguns dos riscos mais comuns incluem:
 
-- Qualidade dos dados: A qualidade dos dados é uma preocupação crítica na ciência de dados, pois dados ruins podem levar a resultados errados ou imprecisos.
-- Complexidade do projeto: Projetos de ciência de dados podem ser complexos e exigir recursos avançados, o que pode levar a problemas de escalabilidade e desafios técnicos.
-- Segurança dos dados: É importante proteger os dados sensíveis e garantir a privacidade dos indivíduos, o que pode ser desafiador em projetos de ciência de dados.
-- Falha de adesão ao projeto: O fracasso na adesão ao projeto pode resultar em baixa qualidade dos dados, atrasos no cronograma e custos excessivos.
-- Inconsistência de dados: Diferentes fontes de dados podem fornecer informações inconsistentes, o que pode levar a resultados imprecisos ou equivocados.
-
-É importante identificar e gerenciar estes riscos com antecedência para garantir o sucesso do projeto de ciência de dados.
+- **Qualidade/representatividade dos dados**: amostra convertida inclui todos os `Is Account Takeover` (proxy) e não representa a distribuição natural completa; sem ground truth de compartilhamento/multi-conta real.
+- **Falsos positivos/negativos**: cenários legítimos (CGNAT, viagem, VPN, IP dinâmico) podem gerar alerta; abuso pode não aparecer no contexto observado.
+- **Duas frentes com esquemas diferentes**: risco de confusão entre CLI (RBA bruto, conta/contexto) e notebooks (amostra convertida, login/score 0–100).
+- **Ausência de validação operacional**: limiares e ações não homologados por produto/segurança.
+- **Segurança/privacidade**: dados de autenticação são sensíveis; uso deve respeitar políticas e legislação aplicável.
 
 ### Análise custo-benefício
-<span style="color:red">**Adicione um texto**</span>
+
+Não definido no repositório (em aberto). Falta estimativa de custo operacional (revisão/MFA/bloqueio) e benefício esperado (redução de abuso/falsos positivos) com dados reais.
 
 ## Mineração de dados
-A coleta/ingestão do projeto parte do dataset público RBA (`das-group/rba-dataset`), obtido separadamente e armazenado localmente em `data/external/` (não versionado). A CLI (`python -m src.model.account_sharing train|predict`) lê o CSV/ZIP, valida o contrato de colunas e aplica a preparação determinística em `src/model/account_sharing/features.py` (filtro de sucesso, normalização de datas/ASN/categóricas, derivação de `subnet`, `device_fingerprint` e `full_context_id`), gerando as tabelas de features por conta e por contexto usadas na modelagem.
 
-Após as transformações, os dados são armazenados no Data Warehouse corporativo para que outros profissionais envolvidos no projeto possam consumir os dados e atuar nas respectivas especialidades:
+- **Fonte**: RBA Dataset (`das-group/rba-dataset`), obtido separadamente; o RBA bruto não é versionado (`data/external/`).
+- **Amostra versionada**: `data/raw/mmorpg_tibia_rba_multiaccount.csv` (24.627 linhas), gerada deterministicamente por `src/data/convert_rba.py`.
+- **Preparação**: `src/data/prepare.py` / `notebooks/02_prep.ipynb` (frente `multi_contas`) e `src/model/account_sharing/features.py` (CLI) aplicam limpeza, normalização e derivação de atributos.
+- **Saídas**: artefatos locais (`accounts.csv`, `contexts.csv`, `report.json`, `.joblib`, métricas/notebooks executados) conforme a frente executada; não há Data Warehouse corporativo nem pipeline produtivo neste repositório.
 
-- Business intelligence
-- Analytics
-- Ciência de dados
-- Governança dos dados
-
-Todo processo da coleta de dados é influenciado por questões éticas, como a privacidade e a segurança dos dados. A área de governança de dados tem o foco em garantir que sejam cumpridas as leis e regulamentos aplicáveis, incluindo a proteção de dados pessoais, e que os dados coletados sejam usados ​​de maneira responsável e respeitosa.
-
-Em resumo, essa é uma etapa crítica no processo de mineração de dados e requer planejamento cuidadoso e atenção aos detalhes para garantir resultados precisos e confiáveis. Os especialistas do negócio devem selecionar cuidadosamente as fontes de dados e garantir que as práticas de coleta de dados sejam éticas e adequadas às leis e regulamentos aplicáveis.
+Questões de privacidade/segurança e conformidade legal devem ser avaliadas antes de uso com dados reais de produção (em aberto).

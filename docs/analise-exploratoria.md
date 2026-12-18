@@ -24,16 +24,19 @@ figuras de `reports/figures/` e nas tabelas de `data/processed/`.
 
 | Notebook | Objetivo | Recorte | Saída principal |
 |:---|:-:|:---|:---|
-| `NN-objN-nome.ipynb` | &lt;n&gt; | &lt;recorte de dados&gt; | &lt;o que o notebook produz&gt; |
-| `NN-objN-nome.ipynb` | &lt;n&gt; | &lt;recorte de dados&gt; | &lt;o que o notebook produz&gt; |
-| `NN-objN-nome.ipynb` | &lt;n&gt; | &lt;recorte de dados&gt; | &lt;o que o notebook produz&gt; |
+| `00-dicionario-dados.ipynb` | 1–2 | RBA/amostra | Dicionário de dados (presente; sem saídas de execução) |
+| `01-analise-exploratoria.ipynb` | 1–2 | Amostra RBA convertida | EDA (presente; sem saídas de execução) |
+| `02-ajustes-dados.ipynb` | 1–3 | RBA/amostra | Ajustes de dados (presente; sem saídas de execução) |
+| `02_prep.ipynb` | 1–3 | `data/raw/mmorpg_tibia_rba_multiaccount.csv` | `data/processed/dados_preparados.csv` (executado) |
+| `03-modelagem-multi-contas.ipynb` | 1–2 | Dados preparados | Modelo/score/métricas (executado; artefatos em `models/`, não versionados) |
+| `04-avaliacao-multi-contas.ipynb` | 1–2 | Dados preparados + rótulo proxy | Métricas de avaliação (executado; saídas no notebook) |
+| `05-implantacao-multi-contas.ipynb` | 3 | Lote simulado de logins novos | Simulação de pontuação/ação (executado) |
 
 A coluna **Objetivo** referencia a numeração dos [critérios de sucesso](criterios-sucesso.md).
 
 ## Desenho da EDA
 
-<span style="color:red">**Descreva o roteiro do notebook de análise exploratória e sobre
-quais variáveis ele é aplicado.**</span>
+Os notebooks `00-dicionario-dados.ipynb`, `01-analise-exploratoria.ipynb` e `02-ajustes-dados.ipynb` estão presentes no repositório, mas não há evidência de execução/figuras versionadas neles. Na prática, o entendimento dos dados foi suportado por: (a) inspeção do contrato/colunas do RBA, (b) preparação determinística (`02_prep.ipynb` / `src/data/prepare.py` / `src/data/convert_rba.py`) e (c) validações e testes no código (`src/model/account_sharing/features.py`, `tests/`). Variáveis-chave: identificação/tempo, IP/ASN/geo, dispositivo/SO/navegador, RTT e rótulos proxy (`Is Account Takeover` → `is_multi_account`).
 
 | Seção | Técnica | O que responde |
 |:---|:---|:---|
@@ -75,13 +78,8 @@ revertida por engano depois.
 uv run invoke notebooks
 ```
 
-<span style="color:red">**Registre se os notebooks são versionados sem saída e onde as
-figuras e tabelas ficam persistidas.**</span>
+Notebooks 02–05 foram executados (saídas no próprio `.ipynb`). Não há exportação padronizada de figuras/tabelas para `reports/figures/` ou `docs/tabelas/` no estado atual; artefatos de modelo/relatório (`models/`, `reports/fila_multi_contas.csv`) são gerados localmente e, em geral, não versionados.
 
 ## Dados por trás de cada gráfico
 
-Boa prática: exportar a tabela-fonte de cada figura no mesmo momento em que a figura é
-gravada, de modo que o dado não tenha como divergir do gráfico.
-
-<span style="color:red">**Indique o diretório de exportação, o formato do CSV (separador e
-decimal) e a função responsável por gravar figura e dado juntos.**</span>
+Não há exportação automatizada figura+tabela implementada. Recomendação (factual para adoção): salvar figuras em `reports/figures/` e tabelas-fonte em CSV (ex.: `;` e decimal `,`) no mesmo passo de geração, mas isso ainda não existe no código/notebooks atuais.

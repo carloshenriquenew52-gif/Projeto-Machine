@@ -40,8 +40,12 @@ Atualização por **execução manual** via CLI (`train` para janela histórica;
 
 ## Monitoramento e manutenção
 
-<span style="color:red">**Defina o que é acompanhado depois da entrega e com que
-periodicidade.**</span>
+Não há monitoramento em produção implementado no estado atual. Se implantado, os itens mínimos a acompanhar seriam:
+
+- execução da CLI/notebook (sucesso/erro por janela),
+- volumetria de eventos e entidades elegíveis,
+- distribuição de `risk_tier`/`score_risco` e taxa de suspeitos,
+- percentual de campos `unknown`/RTT ausente e mudanças de esquema.
 
 | O que monitorar | Como | Periodicidade | Ação se desviar |
 |:---|:---|:---|:---|
@@ -55,19 +59,15 @@ periodicidade.**</span>
     - **desempenho do modelo**, quando houver: as métricas se mantêm em produção;
     - **desvio de distribuição**: os dados de entrada continuam parecidos com os de treino.
 
-<span style="color:red">**Registre quem é acionado quando algo falha e qual é o
-comportamento esperado enquanto o problema não é resolvido.**</span>
+Não há acionamento/alerta automático configurado. Hoje, falhas na CLI retornam erro (exit code) e falhas em notebooks exigem rerun manual; não há fallback produtivo definido. Responsável/contato operacional não definido no repositório.
 
 ### Retreinamento
 
-<span style="color:red">**Se houver modelo, diga quando ele é retreinado — por calendário,
-por queda de métrica ou por desvio de distribuição — e o que é preciso para reproduzir o
-treino.**</span>
+Não há política automática de retreinamento. Retreino manual quando houver nova janela/dados ou mudança de comportamento: (1) CLI `account_sharing` — rerun `train` com CSV RBA e salvar novo `.joblib`; (2) frente multi-contas — rerun `convert_rba.py` (se necessário), `02_prep` e `03-modelagem`. Reprodutibilidade depende do código, dependências (`uv.lock`), `random_state` e do input utilizado.
 
 ## Relatório final
 
-<span style="color:red">**Aponte onde está o relatório que consolida todas as fases do
-projeto e, se houver, a apresentação de fechamento.**</span>
+Não há relatório final consolidado versionado. Evidências técnicas atuais: `README.md`, notebooks executados (`02_prep`, `03/04/05-modelagem/avaliacao/implantacao-multi-contas`) e código/testes. Não há apresentação em `docs/apresentacoes/`.
 
 | Artefato | Local |
 |:---|:---|
@@ -78,10 +78,8 @@ projeto e, se houver, a apresentação de fechamento.**</span>
 
 Retrospectiva de fechamento — o que levar para o próximo projeto.
 
-- **O que deu certo** — <span style="color:red">**a repetir.**</span>
-- **O que poderia ter sido melhor** — <span style="color:red">**sem atribuir culpa; o alvo é
-  o processo.**</span>
-- **O que fazer diferente** — <span style="color:red">**mudanças concretas de prática.**</span>
+- **O que deu certo** — implementação reprodutível (CLI + testes + notebooks executados), amostra RBA convertida/versionada e score com explicação/ações.
+- **O que poderia ter sido melhor** — validar com dados reais rotulados e alinhar as duas frentes (account_sharing CLI x notebooks multi-contas) em uma única convenção de artefatos.
+- **O que fazer diferente** — definir ground truth/política de ação, versionar artefatos/figuras de avaliação e incluir monitoramento.
 
-<span style="color:red">**Registre também o que fica sob responsabilidade de quem após o
-encerramento: manutenção, acesso aos dados e ponto de contato.**</span>
+Responsabilidade pós-encerramento: não definida no repositório (dono, acesso a dados e ponto de contato pendentes).

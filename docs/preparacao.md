@@ -38,7 +38,10 @@ flowchart TD
 
 ## Materialização da camada bruta
 
-Não há materialização em `data/raw/`. O dataset RBA é mantido localmente em `data/external/` (não versionado) e lido diretamente pela CLI; a preparação ocorre em memória no pipeline (`prepare_events`/`build_features`), sem cópia intermediária persistida.
+Há duas entradas, conforme a frente:
+
+- **CLI `account_sharing`**: lê RBA bruto local (`data/external/`, não versionado) em memória; sem cópia em `data/raw/`.
+- **Frente multi-contas (notebooks)**: `src/data/convert_rba.py` converte o RBA oficial para a amostra versionada `data/raw/mmorpg_tibia_rba_multiaccount.csv` (24.627 linhas, 19 colunas). Conversão determinística; usa `--force` para refazer.
 
 Não há manifesto ou arquivo de controle de carga. A transformação é determinística para o mesmo input e parâmetros (`random_state` no treino); as saídas (`accounts.csv`, `contexts.csv`, `report.json` e `.joblib`) são sobrescritas no caminho informado a cada execução.
 
@@ -74,15 +77,15 @@ Não há dicionário de dados dedicado ao esquema RBA no repositório. O contrat
 
 ## Conferências
 
-Validações executadas (código/testes):
+Validações executadas (código/testes/notebooks):
 
 - **Contrato de entrada** — validação de colunas obrigatórias (`REQUIRED_COLUMNS`) em `prepare_events`; falha explícita se faltar coluna.
-- **Integridade numérica** — erro se feature não finita antes da modelagem (`ValueError: Model features must be finite`).
-- **Elegibilidade mínima** — entidades com <2 logins são excluídas; treino exige >=2 contas e >=2 contextos elegíveis.
-- **Contagens de saída** — `report.json` registra `input_events`, `scored_accounts`, `scored_contexts` e métricas/limiares do treino.
-- **Validação automatizada** — `tests/test_account_sharing.py` (e suíte `pytest`) cobre regras de limpeza, derivação e comportamento do detector com dados sintéticos.
+- **Integridade numérica** — erro se feature não finita antes da modelagem (`ValueError: Model features must be finite`); na frente notebook, ausentes (`rtt_ms`) são imputados pela mediana no treino.
+- **Elegibilidade mínima** — entidades com <2 logins são excluídas na CLI; treino exige >=2 contas e >=2 contextos elegíveis.
+- **Contagens/evidências** — `report.json` (CLI) registra contagens/métricas; notebook 04 (executado) registra 24.627 logins e 13.471 contas na amostra preparada.
+- **Validação automatizada** — `tests/test_account_sharing.py`, `tests/test_multi_contas.py` (e suíte `pytest`) com dados sintéticos.
 
-Não há (no estado atual): comparação de contagem com origem externa, perfil de qualidade persistido em arquivo, nem conferência contra base produtiva.
+Não há (no estado atual): comparação de contagem com origem externa completa, perfil de qualidade persistido em arquivo, nem conferência contra base produtiva.
 
 ## Agregados
 
@@ -102,18 +105,20 @@ Valores extremos não são removidos automaticamente (podem representar comporta
 ## Reprodução
 
 ```bash
-# preparar features + treinar + gerar artefatos (processamento em memória)
+# frente multi-contas: converter RBA oficial -> amostra versionada
+RBA_CSV=/caminho/rba-dataset.csv uv run python -m src.data.convert_rba --force
+
+# frente multi-contas: preparação + modelagem + avaliação + implantação
+uv run jupyter nbconvert --execute notebooks/02_prep.ipynb --to notebook --inplace
+uv run jupyter nbconvert --execute notebooks/03-modelagem-multi-contas.ipynb --to notebook --inplace
+uv run jupyter nbconvert --execute notebooks/04-avaliacao-multi-contas.ipynb --to notebook --inplace
+uv run jupyter nbconvert --execute notebooks/05-implantacao-multi-contas.ipynb --to notebook --inplace
+
+# CLI account_sharing (esquema RBA bruto)
 uv run python -m src.model.account_sharing train \
-  --input data/external/rba-dataset.csv \
-  --model models/account_sharing/detector.joblib \
-  --output-dir models/account_sharing/train
+  --input data/external/rba-dataset.csv --rows 200000 \
+  --model models/account_sharing/detector.joblib --output-dir models/account_sharing/train
 
-# escorar nova janela com artefato treinado
-uv run python -m src.model.account_sharing predict \
-  --input data/external/novos-logins.csv \
-  --model models/account_sharing/detector.joblib \
-  --output-dir models/account_sharing/predict
-
-# conferência automatizada das regras/modelo (dados sintéticos)
+# conferência automatizada (dados sintéticos)
 uv run python -m pytest -q
 ```

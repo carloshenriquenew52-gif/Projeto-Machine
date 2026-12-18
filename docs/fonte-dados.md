@@ -19,13 +19,17 @@ organizada, qual é o grão de cada registro e como a carga é reproduzida.
 
 ## Origem
 
-Dataset público **RBA Dataset** (autores: Stephan Wiefling et al., 2022; repositório `das-group/rba-dataset`), composto por eventos de autenticação/login publicados em formato tabular (CSV; também utilizável em ZIP contendo um único CSV). No projeto, o arquivo é obtido separadamente e armazenado localmente para processamento pela CLI.
+Dataset público **RBA Dataset** (autores: Stephan Wiefling et al., 2022; repositório `das-group/rba-dataset`), composto por eventos de autenticação/login publicados em formato tabular (CSV). O projeto usa esse dataset em duas frentes:
+
+- **CLI `account_sharing`** (`src/model/account_sharing/`): lê o CSV/ZIP RBA bruto (esquema original) informado por `--input`.
+- **Frente notebook/multi-contas** (`src/data/convert_rba.py` + notebooks): converte o RBA oficial para um esquema de projeto e gera uma amostra versionada em `data/raw/mmorpg_tibia_rba_multiaccount.csv`.
 
 ```text
-data/external/<arquivo-rba>.csv   # ou .zip contendo um único CSV
+data/external/<arquivo-rba>.csv   # entrada bruta (RBA original) para a CLI account_sharing
+data/raw/mmorpg_tibia_rba_multiaccount.csv   # amostra convertida (esquema do projeto), versionada
 ```
 
-O arquivo é informado à CLI via `--input` (não há variável de ambiente para o caminho no código). O dataset não é versionado no repositório.
+Para a CLI, o arquivo é informado via `--input` (não há variável de ambiente para o caminho no código). Para a frente notebook, a amostra versionada já está no repositório; a origem oficial pode ser convertida com `RBA_CSV=/caminho/rba-dataset.csv uv run python -m src.data.convert_rba --force`.
 
 !!! warning "Dados sensíveis"
     Não versione caminhos que contenham nome de usuário, token ou host interno
@@ -33,9 +37,11 @@ O arquivo é informado à CLI via `--input` (não há variável de ambiente para
 
 ### Extração vigente
 
-Não há extração versionada no repositório. O input é um arquivo local do RBA Dataset (CSV ou ZIP com um único CSV), obtido separadamente e informado à CLI via `--input` (`python -m src.model.account_sharing ...`), com amostragem opcional pelos primeiros N eventos (`--rows`). O contrato esperado é o esquema RBA descrito neste documento; não há controle de versão de extração registrado no repo.
+- **Amostra versionada (frente notebook/multi-contas):** `data/raw/mmorpg_tibia_rba_multiaccount.csv` (24.627 linhas, 19 colunas), gerada por `src/data/convert_rba.py` a partir do RBA Dataset oficial (v1.0.0). A amostragem é determinística: mantém todas as linhas com `Is Account Takeover` (sinal raro) e completa com linhas espaçadas uniformemente até 24.627 (`TOTAL=24627`).
+- **Entrada bruta (CLI account_sharing):** CSV/ZIP no esquema original RBA, informado por `--input` (opcional `--rows`). Não há extração bruta versionada no repo.
+- **Derivações na conversão:** `event_id` sequencial por `login_timestamp`; `Browser/OS Name and Version` separados em nome/versão/major; `is_multi_account` = `Is Account Takeover`; `is_shared_ip_legit` = IP com >=3 contas na amostra e sem `Is Attack IP`; `login_successful` convertido para 0/1.
 
-| Coluna | Conteúdo |
+| Coluna (RBA bruto / CLI) | Conteúdo |
 |:---|:---|
 | `User ID` | Identificador da conta/usuário (obrigatória). |
 | `Login Timestamp` | Data/hora do evento de login (obrigatória). |
@@ -47,7 +53,17 @@ Não há extração versionada no repositório. O input é um arquivo local do R
 | `OS Name and Version` | Sistema operacional e versão (obrigatória). |
 | `Browser Name and Version` | Navegador e versão (obrigatória). |
 | `Round-Trip Time [ms]` | Latência de rede (opcional). |
-| `Is Attack IP` / `Is Account Takeover` | Rótulos do dataset (opcionais, ignorados pelo modelo). |
+| `Is Attack IP` / `Is Account Takeover` | Rótulos do dataset (opcionais; ignorados pela CLI `account_sharing`, usados no conversor/notebooks). |
+
+| Coluna (amostra convertida / notebooks) | Conteúdo |
+|:---|:---|
+| `event_id` | Identificador sequencial do evento (após ordenação por timestamp). |
+| `login_timestamp` / `account_id` | Timestamp e conta (`User ID`). |
+| `ip_address`, `country`, `region`, `city`, `asn` | Rede e geolocalização. |
+| `browser_name/version/major_ord`, `os_name/major_ord`, `device_type`, `user_agent` | Dispositivo/navegador/SO. |
+| `rtt_ms`, `login_successful` | Latência e sucesso (0/1). |
+| `is_shared_ip_legit` | IP compartilhado legítimo (>=3 contas na amostra, sem `Is Attack IP`). |
+| `is_multi_account` | Proxy de multi-conta (derivado de `Is Account Takeover`). |
 
 ## Organização da origem
 
@@ -55,17 +71,20 @@ A origem é um arquivo tabular plano (sem particionamento por diretórios no rep
 
 ```text
 data/external/
-└── <arquivo-rba>.csv   # ou .zip com 1 CSV (não versionado)
+└── <arquivo-rba>.csv|.zip      # RBA bruto (não versionado, para CLI)
+
+data/raw/
+└── mmorpg_tibia_rba_multiaccount.csv   # amostra convertida (versionada)
 ```
 
 | Característica | Valor |
 |:---|---:|
 | Partições | N/A (arquivo plano) |
-| Arquivos | 1 por execução (CSV ou ZIP) |
-| Registros | Depende da extração local (não versionado) |
-| Colunas | 11 obrigatórias + 1 opcional (`Round-Trip Time [ms]`) |
-| Volume na origem | Depende da extração local (não versionado) |
-| Período | Depende da extração local (não versionado) |
+| Arquivos | 1 amostra convertida versionada + 1 RBA bruto local (quando usado) |
+| Registros (amostra versionada) | 24.627 |
+| Colunas (amostra versionada) | 19 |
+| Registros/Volume (RBA bruto) | Depende da extração local (não versionado; RBA v1.0.0 tem ~31,3M linhas) |
+| Período (amostra versionada) | Amostra do RBA (fev/2020, conforme pipeline do projeto) |
 
 ## Grão e conteúdo
 
@@ -90,7 +109,8 @@ flowchart LR
     C --> E["Modelo treinado<br/>detector.joblib"]
 ```
 
-A leitura é feita pela CLI `src/model/account_sharing/__main__.py` (`pandas.read_csv`, com `User ID` como string). Não há módulo separado de ingestão para `data/raw` nem manifesto de carga. O processamento ocorre em memória por execução; a reexecução com o mesmo input e parâmetros produz resultado determinístico no treino (`random_state` fixo) e sobrescreve os artefatos gerados no diretório de saída.
+- **CLI `account_sharing`**: leitura por `src/model/account_sharing/__main__.py` (`pandas.read_csv`, `User ID` como string). Processamento em memória; reexecução com mesmo input/parâmetros é determinística no treino (`random_state` fixo) e sobrescreve artefatos de saída.
+- **Frente multi-contas**: conversão por `src/data/convert_rba.py` (determinística; `--force` para refazer) gerando `data/raw/mmorpg_tibia_rba_multiaccount.csv`; preparação por `src/data/prepare.py`/`notebooks/02_prep.ipynb` gerando `data/processed/dados_preparados.csv`. Modelagem/avaliação/implantação em notebooks 03–05.
 
 ## Fontes complementares
 
@@ -103,15 +123,15 @@ Dados que não vêm da origem principal, mas entram na análise.
 ## Reprodução
 
 ```bash
-# treino (janela histórica) + geração de artefatos
-uv run python -m src.model.account_sharing train \
-  --input data/external/rba-dataset.csv \
-  --model models/account_sharing/detector.joblib \
-  --output-dir models/account_sharing/train
+# frente multi-contas: converter RBA oficial -> amostra do projeto
+RBA_CSV=/caminho/rba-dataset.csv uv run python -m src.data.convert_rba --force
 
-# escoragem de nova janela (sem retreino)
-uv run python -m src.model.account_sharing predict \
-  --input data/external/novos-logins.csv \
-  --model models/account_sharing/detector.joblib \
-  --output-dir models/account_sharing/predict
+# frente multi-contas: preparação + notebooks
+uv run jupyter nbconvert --execute notebooks/02_prep.ipynb --to notebook --inplace
+uv run jupyter nbconvert --execute notebooks/03-modelagem-multi-contas.ipynb --to notebook --inplace
+
+# CLI account_sharing (esquema RBA bruto)
+uv run python -m src.model.account_sharing train \
+  --input data/external/rba-dataset.csv --rows 200000 \
+  --model models/account_sharing/detector.joblib --output-dir models/account_sharing/train
 ```

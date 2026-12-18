@@ -24,7 +24,12 @@ qualidade** e **o que isso impede ou permite** dentro dos objetivos do projeto.
 
 ## Dados iniciais
 
-Dados de origem: RBA Dataset (`das-group/rba-dataset`), esperado localmente em `data/external/` (CSV/ZIP, não versionado). Não há notebook de apuração com saídas versionadas neste repositório; a validação/entendimento do contrato e das regras de tratamento está implementada em `src/model/account_sharing/features.py` e coberta por testes sintéticos em `tests/test_account_sharing.py`.
+Dados de origem: RBA Dataset (`das-group/rba-dataset`). O repositório agora inclui uma **amostra convertida versionada** em `data/raw/mmorpg_tibia_rba_multiaccount.csv` (24.627 eventos, 19 colunas), gerada por `src/data/convert_rba.py` (determinística; preserva todos os `Is Account Takeover`). O RBA bruto (esquema original) permanece de uso local para a CLI `account_sharing` (`data/external/`, não versionado).
+
+Apuração/evidências:
+- `notebooks/02_prep.ipynb` (preparação, executado), `03-modelagem-multi-contas.ipynb`, `04-avaliacao-multi-contas.ipynb`, `05-implantacao-multi-contas.ipynb` (executados, com saídas).
+- Código: `src/data/convert_rba.py`, `src/data/prepare.py`, `src/model/multi_contas.py`, `src/model/account_sharing/features.py`.
+- Testes: `tests/test_multi_contas.py`, `tests/test_account_sharing.py`.
 
 ## Descrição dos dados
 
@@ -50,9 +55,9 @@ A tabela é **achatada** (um registro por evento de login) e embute dimensões d
 | Requisito | Situação |
 |:---|:---|
 | Obj. 1 — identificar contas com indício de compartilhamento (score/tier/ação/razões) | **atendida** — `User ID` + contexto/rede/geo/dispositivo/tempo permitem agregar por conta e calcular score/tiers no pipeline. |
-| Obj. 2 — identificar contextos com indício de multi-conta | **atendida** — `full_context_id` + `User ID` permitem medir usuários distintos por contexto e gerar suspeita/ação. |
-| Obj. 3 — reprodutibilidade (treino/predict/artefatos/testes) | **atendida** — contrato de colunas + CLI (`train`/`predict`) + artefatos CSV/JSON/`.joblib` + testes automatizados. |
-| Validação de precisão em casos reais (ground truth) | **inviável/parcial** — sem rótulos confirmados de compartilhamento/multi-conta no repositório (ver pendências). |
+| Obj. 2 — identificar contextos com indício de multi-conta | **atendida** — `full_context_id` + `User ID` permitem medir usuários distintos por contexto e gerar suspeita/ação; frente notebook também pontua logins com `score_risco`/ação. |
+| Obj. 3 — reprodutibilidade (treino/predict/artefatos/testes) | **atendida (parcial em evidência)** — CLI (`train`/`predict`) + testes; notebooks 02–05 executados com saídas (métricas no notebook 04). Artefatos `models/`/`reports` não versionados. |
+| Validação de precisão em casos reais (ground truth) | **inviável/parcial** — `is_multi_account` é proxy (`Is Account Takeover`, raro: 0,6% na amostra), não ground truth de compartilhamento/multi-conta real. |
 
 ## Qualidade dos dados
 
@@ -87,9 +92,10 @@ Registre aqui o que foi descoberto na exploração e que **altera alguma decisã
     - **valores extremos legítimos**: outliers que são reais e não podem ser removidos de
       somas, mas distorcem médias.
 
-1. **Rótulos de ataque/takeover não são usados** (`Is Attack IP`, `Is Account Takeover` são ignorados) — a detecção é não supervisionada; o resultado é score de anomalia relativa, não classificação supervisionada de fraude.
+1. **Rótulos de ataque/takeover não são usados no treino** — na CLI `account_sharing` são ignorados; na frente multi-contas, `Is Account Takeover` é mapeado para `is_multi_account` como *proxy* de avaliação (não como feature de treino). A detecção continua não supervisionada.
 2. **Não há fim de sessão no log** — "troca rápida" é calculada por proximidade de `Login Timestamp` (proxy de alternância), não prova de sessões simultâneas ou de pessoas diferentes.
-3. **Entidades com pouco histórico são excluídas** (conta/contexto com < 2 logins bem-sucedidos) — o score só é calculado onde há evidência mínima; amostras pequenas (`--rows`/janela curta) reduzem a cobertura.
+3. **Entidades com pouco histórico são excluídas** (conta/contexto com < 2 logins bem-sucedidos na CLI) — o score só é calculado onde há evidência mínima; amostras/janelas pequenas reduzem a cobertura.
+4. **Amostra versionada é enviesada por construção** (24.627 linhas): inclui **todos** os eventos de `Is Account Takeover` e completa com linhas espaçadas uniformemente (RBA v1.0.0, ~31,3M linhas). Isso é útil para teste/reprodutibilidade, mas não representa a distribuição natural completa.
 
 ## Dimensões-chave
 

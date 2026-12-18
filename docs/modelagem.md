@@ -26,7 +26,7 @@ escolhida e como o resultado é avaliado.
 
 Identificar, sem rótulos prévios, quais contas apresentam sinais de compartilhamento indevido e quais contextos de acesso apresentam sinais de multi-conta, para priorizar revisão/MFA/ação comercial. Corresponde aos Objetivos 1 e 2 de [critérios de sucesso](criterios-sucesso.md).
 
-Implementação: `src/model/account_sharing/model.py` (detector), `src/model/account_sharing/features.py` (preparação/features) e `src/model/account_sharing/__main__.py` (CLI). Notebooks `notebooks/04-3-modelagem-clusterizacao.ipynb` e `notebooks/04-4-modelagem-deteccao-anomalia.ipynb` existem como templates no repositório.
+Implementação: `src/model/account_sharing/model.py` (detector), `src/model/account_sharing/features.py` (preparação/features) e `src/model/account_sharing/__main__.py` (CLI). A cadeia antiga de notebooks AIT-ADS/templates (incluindo `04-3/04-4`) foi removida nos commits recentes; a modelagem executada no repo está nos notebooks `03/04/05-modelagem/avaliacao/implantacao-multi-contas.ipynb`.
 
 ## Unidade de análise
 
@@ -91,6 +91,19 @@ Não há divisão treino/teste supervisionada nem validação cruzada rotulada (
 ## Interpretação do resultado
 
 Para contas, o resultado vira `risk_tier` e `recommended_action` com `reasons` textuais (nº de dispositivos, ASNs, países e trocas rápidas de contexto <60 min), permitindo revisão explicável. Para contextos, vira `multi_account_suspect`/`review_multi_accounting` quando há >=2 usuários e score >=55. Não há nomeação automática de “persona”; os clusters são ordenados por sinais comportamentais (entropia/diversidade/trocas ou nº de usuários) para compor o score.
+
+## Frente multi-contas (notebook, commits recentes)
+
+Implementação paralela para a amostra convertida (`data/raw/mmorpg_tibia_rba_multiaccount.csv` → `02_prep.ipynb`):
+
+- **Código**: `src/data/convert_rba.py`, `src/data/prepare.py`, `src/model/multi_contas.py`; testes em `tests/test_multi_contas.py`.
+- **Notebooks executados**: `02_prep.ipynb`, `03-modelagem-multi-contas.ipynb`, `04-avaliacao-multi-contas.ipynb`, `05-implantacao-multi-contas.ipynb`.
+- **Unidade**: login/evento (score por linha) com atributos comportamentais/contextuais.
+- **Atributos**: numéricas (`browser_major_ord`, `os_major_ord`, `rtt_ms`, `hora`, `dia_semana`, `minuto_do_dia`, `n_contas_no_contexto`, `n_contextos_por_conta`) + one-hot (`device_type_`, `country_`, `region_`). Ausentes imputados por mediana; `StandardScaler`.
+- **Modelos**: K-Means (k por silhueta), Isolation Forest (`n_estimators=300`, `contamination=0.05`), DBSCAN (eps por quantil 95 da distância k-vizinho, `min_samples=5`), PCA 2D.
+- **Score 0–100 (consenso)**: 50% Isolation Forest + 30% distância ao cluster KMeans mais suspeito (maior média de `n_contas_no_contexto`) + 20% DBSCAN (ruído/cluster pequeno).
+- **Ação**: verde `< 40`, amarelo `40–70`, vermelho `> 70`.
+- **Execução registrada (notebook 03)**: 24.627 logins, 601 atributos; k=2 (silhueta 8,8%); 1.232 anomalias IF; DBSCAN eps=2,66 e 1.965 logins em ruído (8,0%).
 
 ## Saídas
 

@@ -6,8 +6,12 @@ Este projeto aplica aprendizado de máquina não supervisionado para detectar **
 
 ## Dados do projeto
 
-Fonte pública: [RBA Dataset (`das-group/rba-dataset`)](https://github.com/das-group/rba-dataset), com eventos de login em CSV/ZIP (armazenados localmente em `data/external/`, não versionados). O pipeline usa apenas logins bem-sucedidos e campos como `User ID`, `Login Timestamp`, IP/ASN, país/região/cidade, tipo de dispositivo, SO/navegador e `Round-Trip Time [ms]` (opcional), derivando contexto de rede/dispositivo para as duas visões (conta e contexto).
+Fonte pública: [RBA Dataset (das-group/rba-dataset)](https://github.com/das-group/rba-dataset). O projeto possui duas frentes com esquemas diferentes:
 
+- **CLI ccount_sharing**: lê CSV/ZIP RBA bruto (armazenado localmente em data/external/, não versionado) e gera score por conta/contexto.
+- **Frente notebook/multi-contas**: usa a amostra convertida versionada data/raw/mmorpg_tibia_rba_multiaccount.csv (24.627 eventos, 19 colunas), gerada por src/data/convert_rba.py.
+
+Campos principais: identificador/tempo (User ID/ccount_id, Login Timestamp/login_timestamp), IP/ASN, país/região/cidade, dispositivo/SO/navegador, RTT e rótulos/proxies (Is Account Takeover / is_multi_account, is_shared_ip_legit quando presentes na amostra convertida).
 ### Levantamento inicial
 
 !!! info "Tipo do projeto"
@@ -33,25 +37,24 @@ Fonte pública: [RBA Dataset (`das-group/rba-dataset`)](https://github.com/das-g
 
 ### Histórico do documento
 
-| Data       | Versão | Descrição                   | Autor         |
-| :--------- | :----- | :-------------------------- | :------------ |
-| 12/12/2026 | 1.3    | Adições nas páginas de documentação | Aureliano Claudio |
-| 11/12/2026 | 1.2    | Começo do preenchimento da documentação | Aureliano Claudio |
-| 11/12/2026 | 1.1    | add account sharing detection model and batch CLI | Pedro Gabriel |
-| 11/12/2026 | 1.0    | Versão inicial do documento | Carlos Henrique |
-
+| Data | Versão | Descrição | Autor |
+| :--- | :--- | :--- | :--- |
+| 18/12/2026 | 1.7 | Mais preenchimento de documentação | Aureliano Claudio |
+| 18/12/2026 | 1.6 | Merge da frente multi-contas (multi-contas-modelagem) e consolidação da documentação | Aureliano Claudio |
+| 17/12/2026 | 1.5 | Frente multi-contas: conversor RBA, modelos executados (K-Means/IF/DBSCAN/score) e remoção da cadeia AIT-ADS antiga | Pedro Gabriel Carvalho Fernandes |
+| 12/12/2026 | 1.4 | Adições nas páginas de documentação | Aureliano Claudio |
+| 11/12/2026 | 1.3 | Início do preenchimento da documentação e ajustes do index | Aureliano Claudio |
+| 11/12/2026 | 1.2 | Implementação do detector ccount_sharing (modelo + CLI batch) e merge da PR #1 | Pedro Gabriel Carvalho Fernandes |
+| 11/12/2026 | 1.1 | Frente 1: preparação de dados e engenharia de features | Carlos Henrique Alves Freitas |
+| 02/12/2026 | 1.0 | Estrutura inicial do projeto e etapas CRISP-DM (dados/modelagem/avaliação/implantação) | Aislan Freitas |
 ### Dados do solicitante
 
-``` mermaid
-flowchart TD
-    id1[Área de negócio] --o id2[Setor requisitante]
-```
+Não há solicitante/área requisitante formal registrado no repositório (projeto acadêmico/técnico baseado em dataset público RBA).
 
-| Nome                      | Cargo / Função | E-mail            |
-| :------------------------ | :------------- | :---------------- |
-| Especialista de negócio 1 | Função 1       | email@exemplo.com |
-| Especialista de negócio 2 | Função 2       | email@exemplo.com |
-
+| Item | Valor |
+|:---|:---|
+| Solicitante/área | Não definido (em aberto) |
+| Contato | Não definido (em aberto) |
 ### Dados da equipe técnica
 
 | Nome               | Cargo / Função        | E-mail            |
