@@ -1,0 +1,5 @@
+# Exemplo para cron de usuário em host UTC, com uv disponível no PATH.
+# Configure o diretório do projeto no host de execução antes da instalação.
+PATH=/usr/local/bin:/usr/bin:/bin
+0 3 * * * cd "$HOME/Documentos/Projeto-Machine" && PATH="$HOME/.local/bin:$PATH" ops/lote.sh prever
+0 5 1 * * cd "$HOME/Documentos/Projeto-Machine" && PATH="$HOME/.local/bin:$PATH" ops/lote.sh treinar

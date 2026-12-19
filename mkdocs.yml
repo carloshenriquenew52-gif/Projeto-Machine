@@ -2,10 +2,11 @@ site_name: Multi-Account Detector
 site_description: Detecção não supervisionada de compartilhamento de contas e multi-contas em SaaS
 site_url: https://github.com/carloshenriquenew52-gif/Projeto-Machine
 repo_url: https://github.com/carloshenriquenew52-gif/Projeto-Machine
-repo_name: Projeto-Machine
+repo_name: Multi-Account Detector
 
 nav:
-  - Descrição do projeto: index.md
+  - Multi-Account Detector: index.md
+  - Relatório final: relatorio-final.md
   - Metodologia: metodologia.md
   - Entendimento de negócio: entendimento-negocio.md
   - Critérios de sucesso: criterios-sucesso.md

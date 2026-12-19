@@ -42,3 +42,13 @@ def fmt(c):
 def test(c):
     """Executa a suíte de testes com o pytest."""
     c.run("pytest")
+
+
+@task
+def notebooks(c):
+    """Executa a cadeia RBA, interrompendo no primeiro erro."""
+    c.run(
+        "jupyter nbconvert --execute --inplace --to notebook "
+        "--ExecutePreprocessor.timeout=1800 notebooks/*.ipynb",
+        env={"OMP_NUM_THREADS": "2", "OPENBLAS_NUM_THREADS": "2", "SKLEARN_WORKING_MEMORY": "256"},
+    )

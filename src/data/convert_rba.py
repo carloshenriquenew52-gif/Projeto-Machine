@@ -20,10 +20,10 @@ Mapeamento das colunas:
 | `rtt_ms`                     | `Round-Trip Time [ms]` (ausentes viram NaN)            |
 | `login_successful`           | `Login Successful` (True/False → 1/0)                 |
 | `is_shared_ip_legit`         | derivada: IP com ≥ 3 contas na amostra, sem `Is Attack IP` |
-| `is_multi_account`           | `Is Account Takeover` (conta usada por mais de um usuário) |
+| `is_multi_account`           | `Is Account Takeover` (tomada de conta, apenas proxy) |
 
 A amostra de 24.627 linhas mantém **todas** as linhas com `Is Account Takeover`
-(o sinal de multi-conta, raro na base) e completa com linhas espaçadas uniformemente
+(evento raro na base) e completa com linhas espaçadas uniformemente
 pelo índice (cobertura temporal). Determinística: mesma entrada, mesma saída.
 
 Uso:
@@ -43,10 +43,10 @@ import pandas as pd
 
 RAIZ = Path(__file__).resolve().parents[2]
 DESTINO = RAIZ / "data" / "raw" / "mmorpg_tibia_rba_multiaccount.csv"
-PADRAO_RBA = Path("/media/pedro/Novo volume/rba/rba-dataset/rba-dataset.csv")
+PADRAO_RBA = RAIZ / "data" / "external" / "rba-dataset.csv"
 TOTAL = 24_627
 #: Linhas do RBA Dataset v1.0.0 (para calcular o passo da amostra uniforme)
-LINHAS_RBA = 31_269_265
+LINHAS_RBA = 31_269_264
 USUARIOS_IP_COMPARTILHADO = 3
 
 COLUNAS_DESTINO = [
@@ -112,35 +112,35 @@ def amostrar(caminho: Path) -> pd.DataFrame:
     ]
     takeovers: list[pd.DataFrame] = []
     regulares: list[pd.DataFrame] = []
-    passo = max(1, LINHAS_RBA // TOTAL)  # ~24.6 mil linhas espaçadas uniformemente
+    # Duas reservas determinísticas. Guarda apenas as linhas selecionadas.
+    # O passo produz candidatos suficientes mesmo se algum também for takeover.
+    passo = max(1, LINHAS_RBA // TOTAL)
     contador = 0
-    for bloco in pd.read_csv(caminho, usecols=colunas, chunksize=1_000_000, dtype=str):
+    for bloco in pd.read_csv(
+        caminho, usecols=colunas, chunksize=100_000, dtype=str, keep_default_na=False
+    ):
         takeover = bloco["Is Account Takeover"].str.lower().eq("true")
-        takeovers.append(bloco[takeover])
-        regulares.append(bloco.iloc[::passo])
+        takeovers.append(bloco.loc[takeover].copy())
+        regulares.append(bloco.loc[(bloco.index % passo == 0) & ~takeover].copy())
         contador += len(bloco)
-        print(f"[..] {contador:,} linhas lidas", flush=True)
-    amostra = pd.concat(takeovers + regulares, ignore_index=True)
-    return amostra
+        if contador % 1_000_000 == 0:
+            print(f"[..] {contador:,} linhas lidas", flush=True)
+    if contador != LINHAS_RBA:
+        raise ValueError(f"Esperava {LINHAS_RBA} eventos do RBA oficial, recebi {contador}")
+    positivos = pd.concat(takeovers, ignore_index=True)
+    outros = pd.concat(regulares, ignore_index=True)
+    faltam = TOTAL - len(positivos)
+    if not 0 <= faltam <= len(outros):
+        raise ValueError("Quantidade de eventos incompatível com a amostra")
+    posicoes = np.linspace(0, len(outros) - 1, faltam, dtype=int)
+    return pd.concat([positivos, outros.iloc[posicoes]], ignore_index=True)
 
 
 def converter(caminho: Path = PADRAO_RBA) -> pd.DataFrame:
     bruto = amostrar(caminho)
-    bruto = bruto.drop_duplicates(subset="index", keep="first")
-
-    # Corta para o tamanho-alvo: takeovers primeiro, depois as demais em ordem de índice.
-    eh_takeover = bruto["Is Account Takeover"].str.lower().eq("true")
-    bruto = (
-        pd.concat(
-            [bruto[eh_takeover].sort_values("index"), bruto[~eh_takeover].sort_values("index")]
-        )
-        .head(TOTAL)
-        .reset_index(drop=True)
-    )
-
     df = pd.DataFrame(
         {
-            "login_timestamp": pd.to_datetime(bruto["Login Timestamp"], errors="coerce"),
+            "login_timestamp": pd.to_datetime(bruto["Login Timestamp"], format="mixed"),
             "account_id": bruto["User ID"],
             "ip_address": bruto["IP Address"],
             "country": bruto["Country"],

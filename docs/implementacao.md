@@ -1,85 +1,50 @@
-# Implementação
+# Implementação e operação
 
-Um resultado só é útil quando quem decide consegue acessá-lo. Esta página descreve **como a
-entrega chega ao usuário**, como ela é mantida em funcionamento e como o projeto é encerrado.
+A CLI produz arquivos locais para análise humana. O projeto não está ligado a um sistema de autenticação. Os modelos RBA desta entrega são exclusivos para pesquisa.
 
-!!! tip "Como preencher esta página"
-    A complexidade desta fase varia muito: pode ser um relatório recorrente, um painel, um
-    arquivo publicado em rede ou um serviço em produção. Descreva o que se aplica ao seu
-    caso e remova o resto.
+## Repetir o ensaio monitorado
 
-    Regras práticas:
+Com as [janelas extraídas](fonte-dados.md), execute na raiz do projeto. Cada diretório de saída deve ser novo para preservar a execução anterior.
 
-    - defina o **consumidor** da entrega antes do meio: quem abre, com que frequência e para
-      decidir o quê;
-    - descreva como a entrega é **atualizada** — entrega que só existe porque alguém rodou o
-      notebook uma vez não está implantada;
-    - modelo em produção **degrada**: sem plano de monitoramento, a fase de implantação está
-      incompleta;
-    - registre o que acontece **quando falha** — quem é avisado e qual é o comportamento
-      esperado enquanto não há dado novo;
-    - encerre com o relatório final e a retrospectiva, senão o aprendizado fica só no
-      repositório.
-
-## Plano de implantação
-
-Entrega atual em formato **batch (CLI + biblioteca Python)**: adequada ao estado do projeto (sem serviço online) e ao uso de janelas de log. O comando processa CSV/ZIP no esquema RBA e publica artefatos analíticos (`accounts.csv`, `contexts.csv`, `report.json`) e o modelo treinado (`.joblib`). Há um stub de app Streamlit (`src/deployment/app.py`), mas sem integração com o detector.
-
-| Entrega | Consumidor | Meio | Frequência |
-|:---|:---|:---|:---|
-| &lt;o que é entregue&gt; | &lt;quem consome&gt; | &lt;relatório, painel, arquivo, API&gt; | &lt;sob demanda, mensal, diária&gt; |
-
-```mermaid
-flowchart LR
-    A["dado atualizado"] --> B["processamento<br/>pipeline do projeto"]
-    B --> C["artefato<br/>relatório, painel ou modelo"]
-    C --> D["consumidor<br/>quem decide"]
+```bash
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
+uv run python -m src.operacao.lote data/external/treino.csv reports/ensaio/treino --candidato
+uv run python -m src.operacao.lote data/external/previsao.csv reports/ensaio/previsao \
+  --modelo reports/ensaio/treino/candidato.joblib \
+  --referencia reports/ensaio/treino/auditoria.json
 ```
 
-Atualização por **execução manual** via CLI (`train` para janela histórica; `predict` para nova janela). Os artefatos são publicados localmente no diretório informado em `--output-dir` (CSVs/relatório) e o modelo em `--model` (joblib). Não há agendamento/trigger automático no repositório.
+O primeiro comando treina um candidato. O segundo confere a identidade do modelo contra uma referência confiável antes da carga, aplica o modelo e compara as saídas com os eventos de entrada. Só carregue arquivos joblib de procedência conhecida em ambiente compatível. Um hash não autentica o autor.
 
-## Monitoramento e manutenção
+## Monitoramento por lote
 
-Não há monitoramento em produção implementado no estado atual. Se implantado, os itens mínimos a acompanhar seriam:
+| Controle | Condição de alerta proposta | Resposta |
+|---|---|---|
+| Execução e contrato | Erro de leitura, versão divergente, saída vazia ou quebra de regra | Reter a publicação e investigar a etapa |
+| Volumes | Eventos, sucessos, contas ou contextos fora de 50% a 150% da referência | Verificar atraso, duplicidade e duração da janela |
+| Distribuição | Variação absoluta superior a 5 pontos percentuais em risco alto ou suspeitas | Revisar mudança de público e amostrar erros |
+| Qualidade | Mesma tolerância para RTT ausente e sub-rede desconhecida | Verificar origem e normalização |
+| Integridade temporal | Previsão começa até o fim do treino ou limiares mudam | Separar janelas e conferir versão |
 
-- execução da CLI/notebook (sucesso/erro por janela),
-- volumetria de eventos e entidades elegíveis,
-- distribuição de `risk_tier`/`score_risco` e taxa de suspeitos,
-- percentual de campos `unknown`/RTT ausente e mudanças de esquema.
+Os limites são parâmetros de ensaio. As comparações exigem janelas de referência com volumetria comparável. Em cada execução, `estado.json` registra horário UTC e código. O sucesso retorna 0. Desvios retornam 3 e falhas retornam 2. Ambos escrevem no fluxo de erro e geram `ALERTA.json` quando o diretório é gravável. O agendador deve também observar a ausência de execução e falhas de inicialização.
 
-| O que monitorar | Como | Periodicidade | Ação se desviar |
-|:---|:---|:---|:---|
-| &lt;indicador&gt; | &lt;forma de medição&gt; | &lt;periodicidade&gt; | &lt;o que fazer&gt; |
+Se houver falha, não consumir a nova fila. Manter a última versão aprovada apenas como referência, corrigir a origem, reprocessar em nova pasta e arquivar o diagnóstico. A triagem não altera sessões nem dispara mensagens externas.
 
-??? note "O que costuma ser monitorado"
-    - **execução**: a carga rodou, no horário previsto, sem erro;
-    - **volumetria**: o volume recebido está dentro do esperado — queda brusca costuma ser
-      falha de origem, não mudança de comportamento;
-    - **qualidade**: percentual de nulos e cardinalidade das dimensões-chave estáveis;
-    - **desempenho do modelo**, quando houver: as métricas se mantêm em produção;
-    - **desvio de distribuição**: os dados de entrada continuam parecidos com os de treino.
+## Frequência e retreinamento propostos
 
-Não há acionamento/alerta automático configurado. Hoje, falhas na CLI retornam erro (exit code) e falhas em notebooks exigem rerun manual; não há fallback produtivo definido. Responsável/contato operacional não definido no repositório.
+O arquivo `ops/crontab.exemplo` contém as duas entradas de agendamento. O script `ops/lote.sh` aceita `prever` e `treinar`. Um agendador Linux configurado em UTC, com `uv` disponível e diretório de trabalho na raiz, pode invocar os comandos abaixo. O agendamento permanece desativado até existir uma fonte autorizada, referência aprovada e contato operacional.
 
-### Retreinamento
+| Horário UTC | Comando | Entrada e saída |
+|---|---|---|
+| Diariamente às 03h | `ops/lote.sh prever` | CSV do dia anterior em `data/external/diario/AAAA-MM-DD.csv`. Lê o modelo ativo e a auditoria em `models/ativo/`. Grava em `reports/operacao/`. |
+| Dia 1 às 05h | `ops/lote.sh treinar` | Janela histórica encerrada no dia anterior em `data/external/historico/AAAA-MM-DD.csv`. Grava somente em `reports/candidatos/`. |
 
-Não há política automática de retreinamento. Retreino manual quando houver nova janela/dados ou mudança de comportamento: (1) CLI `account_sharing` — rerun `train` com CSV RBA e salvar novo `.joblib`; (2) frente multi-contas — rerun `convert_rba.py` (se necessário), `02_prep` e `03-modelagem`. Reprodutibilidade depende do código, dependências (`uv.lock`), `random_state` e do input utilizado.
+Revisar os desvios semanalmente. Antes de promover qualquer candidato, medir os erros na janela reservada, comparar com o modelo ativo e obter aprovação de Produto e Segurança. Manter o modelo anterior com sua auditoria para reversão. Sem aprovação, preservar a versão ativa. O modelo acadêmico não deve ocupar o diretório ativo.
 
-## Relatório final
+## Responsabilidades e política proposta
 
-Não há relatório final consolidado versionado. Evidências técnicas atuais: `README.md`, notebooks executados (`02_prep`, `03/04/05-modelagem/avaliacao/implantacao-multi-contas`) e código/testes. Não há apresentação em `docs/apresentacoes/`.
+Engenharia de Dados investigaria cargas e falhas. Segurança revisaria os alertas e contestações. Produto aprovaria eventual MFA e a oferta de assento. A organização ainda precisa designar responsáveis e canal de plantão. Os códigos de ação são sugestões para análise, sem autorização de bloqueio, cobrança, oferta ou desafio automático.
 
-| Artefato | Local |
-|:---|:---|
-| Relatório final | `docs/<arquivo>` ou `reports/<arquivo>` |
-| Apresentação | `docs/apresentacoes/<arquivo>` |
+## Encerramento
 
-## Revisão do projeto
-
-Retrospectiva de fechamento — o que levar para o próximo projeto.
-
-- **O que deu certo** — implementação reprodutível (CLI + testes + notebooks executados), amostra RBA convertida/versionada e score com explicação/ações.
-- **O que poderia ter sido melhor** — validar com dados reais rotulados e alinhar as duas frentes (account_sharing CLI x notebooks multi-contas) em uma única convenção de artefatos.
-- **O que fazer diferente** — definir ground truth/política de ação, versionar artefatos/figuras de avaliação e incluir monitoramento.
-
-Responsabilidade pós-encerramento: não definida no repositório (dono, acesso a dados e ponto de contato pendentes).
+O [relatório final](relatorio-final.md) e a [apresentação](apresentacoes/multi-account-detector.html) consolidam a entrega. A maior correção foi verificar as datas e a procedência da amostra antes de interpretar as métricas. Em novas versões, conferir a origem e definir os desfechos de revisão antes do treino.

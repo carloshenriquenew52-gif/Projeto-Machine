@@ -1,0 +1,28 @@
+{
+  "k": 5,
+  "silhueta_kmeans": 0.05508463901034738,
+  "ari_multi_conta": -0.0011471901657100548,
+  "ami_multi_conta": 0.002103320856189794,
+  "ari_ip_compartilhado": 0.03948206915215142,
+  "auc_score": 0.8508987332752889,
+  "ap_score": 0.03897465847188086,
+  "estabilidade": {
+    "ari_media": -0.0011507415251579894,
+    "ari_desvio": 8.899380552737956e-05,
+    "taxa_multi_vermelho_media": 0.019005824764262592
+  },
+  "por_acao": {
+    "amarelo": {
+      "logins": 9661,
+      "multi_conta": 0.003001759652209916
+    },
+    "verde": {
+      "logins": 9187,
+      "multi_conta": 0.00021769892239033417
+    },
+    "vermelho": {
+      "logins": 5779,
+      "multi_conta": 0.019034435023360444
+    }
+  }
+}

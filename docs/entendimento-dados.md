@@ -1,27 +1,5 @@
 # Entendimento dos dados
 
-Esta página responde a três perguntas sobre o conjunto de dados: **o que existe**, **em que
-qualidade** e **o que isso impede ou permite** dentro dos objetivos do projeto.
-
-!!! tip "Como preencher esta página"
-    Preencha depois de [Fonte dos dados](fonte-dados.md) e antes de
-    [Preparação dos dados](preparacao.md): aqui você descreve o que encontrou, lá você
-    descreve o que fez a respeito.
-
-    Regras práticas:
-
-    - descreva o **grão** antes de qualquer outra coisa — quase todo erro de análise nasce
-      de somar coisas em grãos diferentes;
-    - agrupe as colunas por **dimensão de negócio**, não em ordem alfabética: é assim que
-      quem conhece o negócio procura;
-    - confronte os dados com os [critérios de sucesso](criterios-sucesso.md) e diga, para
-      cada requisito, se ele está **atendido, parcial ou inviável**;
-    - registre cada achado de qualidade com a **consequência para a análise**, não apenas a
-      constatação ("a coluna X tem 30% de nulo" → "por isso a distribuição de X é calculada
-      sobre a base com informação");
-    - o que não puder ser resolvido com dado disponível vira **limitação declarada**, não
-      um objetivo silenciosamente reduzido.
-
 ## Dados iniciais
 
 Dados de origem: RBA Dataset (`das-group/rba-dataset`). O repositório agora inclui uma **amostra convertida versionada** em `data/raw/mmorpg_tibia_rba_multiaccount.csv` (24.627 eventos, 19 colunas), gerada por `src/data/convert_rba.py` (determinística; preserva todos os `Is Account Takeover`). O RBA bruto (esquema original) permanece de uso local para a CLI `account_sharing` (`data/external/`, não versionado).
@@ -50,57 +28,13 @@ A tabela é **achatada** (um registro por evento de login) e embute dimensões d
 | Contexto derivado | `full_context_id` (derivada) |
 | Rótulos (ignorados pelo modelo) | `Is Attack IP`, `Is Account Takeover` |
 
-### Cobertura frente aos critérios de sucesso
+### Contrato da CLI
 
-| Requisito | Situação |
-|:---|:---|
-| Obj. 1 — identificar contas com indício de compartilhamento (score/tier/ação/razões) | **atendida** — `User ID` + contexto/rede/geo/dispositivo/tempo permitem agregar por conta e calcular score/tiers no pipeline. |
-| Obj. 2 — identificar contextos com indício de multi-conta | **atendida** — `full_context_id` + `User ID` permitem medir usuários distintos por contexto e gerar suspeita/ação; frente notebook também pontua logins com `score_risco`/ação. |
-| Obj. 3 — reprodutibilidade (treino/predict/artefatos/testes) | **atendida (parcial em evidência)** — CLI (`train`/`predict`) + testes; notebooks 02–05 executados com saídas (métricas no notebook 04). Artefatos `models/`/`reports` não versionados. |
-| Validação de precisão em casos reais (ground truth) | **inviável/parcial** — `is_multi_account` é proxy (`Is Account Takeover`, raro: 0,6% na amostra), não ground truth de compartilhamento/multi-conta real. |
+O leitor exige `User ID`, `Login Timestamp`, `Login Successful`, `IP Address`, `ASN`, `Country`, `Region`, `City`, `Device Type`, `OS Name and Version` e `Browser Name and Version`. A latência é opcional.
 
-## Qualidade dos dados
-
-### Valores sentinela
-
-Muitos sistemas de origem não gravam nulo: a ausência de informação vira uma categoria de
-texto ou um código negativo. Sem tratamento, essas sentinelas aparecem nas distribuições
-como se fossem valores reais.
-
-| Sentinela | Significado |
-|:---|:---|
-| `""` / `"-"` (categóricas) | Ausência/placeholder na origem; convertido para `unknown`. |
-| `ASN` ausente/não numérico | ASN indisponível/inválido; convertido para `unknown`. |
-| `Round-Trip Time [ms]` inválido/negativo/infinito | Medição inválida; convertido para `NaN` (desvio tratado como 0 na agregação). |
-| `Login Timestamp` inválido ou `User ID` ausente/vazio | Registro sem chave/tempo válido; descartado. |
-| `Login Successful` diferente de `true/1/1.0` | Evento não elegível para a análise; descartado. |
-
-Regras implementadas em `src/model/account_sharing/features.py` (`prepare_events`): categóricas vazias/`"-"` viram `unknown`; `ASN` não numérico/ausente vira `unknown`; `Login Successful` é normalizado por string (`true/1/1.0`); datas inválidas e IDs ausentes são descartados; `Round-Trip Time [ms]` não numérico/negativo/infinito vira `NaN` (e o desvio usa 0 quando ausente). Exceção deliberada: `unknown` é **preservado** como categoria (não removido) para não perder o evento.
-
-### Achados que mudam a análise
-
-Registre aqui o que foi descoberto na exploração e que **altera alguma decisão** adiante.
-
-??? note "O que costuma aparecer nesta seção"
-    - **coluna quase certa**: existem duas colunas parecidas e a informação útil está na
-      menos óbvia;
-    - **sujeira de formatação**: espaços de preenchimento, caixa inconsistente ou acentuação
-      que fragmentam a mesma categoria em várias;
-    - **preenchimento descontínuo**: a coluna deixa de ser alimentada em parte da série;
-    - **ausência estrutural, não aleatória**: o campo falta justamente em um subconjunto
-      (um canal, um período, um tipo de cliente) — descartar essas linhas enviesa o retrato;
-    - **valores extremos legítimos**: outliers que são reais e não podem ser removidos de
-      somas, mas distorcem médias.
-
-1. **Rótulos de ataque/takeover não são usados no treino** — na CLI `account_sharing` são ignorados; na frente multi-contas, `Is Account Takeover` é mapeado para `is_multi_account` como *proxy* de avaliação (não como feature de treino). A detecção continua não supervisionada.
-2. **Não há fim de sessão no log** — "troca rápida" é calculada por proximidade de `Login Timestamp` (proxy de alternância), não prova de sessões simultâneas ou de pessoas diferentes.
-3. **Entidades com pouco histórico são excluídas** (conta/contexto com < 2 logins bem-sucedidos na CLI) — o score só é calculado onde há evidência mínima; amostras/janelas pequenas reduzem a cobertura.
-4. **Amostra versionada é enviesada por construção** (24.627 linhas): inclui **todos** os eventos de `Is Account Takeover` e completa com linhas espaçadas uniformemente (RBA v1.0.0, ~31,3M linhas). Isso é útil para teste/reprodutibilidade, mas não representa a distribuição natural completa.
+A [análise exploratória](analise-exploratoria.md) quantifica ausências, concentração por identificador e variação temporal. O [dicionário](tabelas/eda/dicionario.csv) descreve a amostra convertida. As marcações de tomada de conta e a heurística de IP compartilhado permanecem fora da matriz de treino.
 
 ## Dimensões-chave
-
-Use esta seção para detalhar uma dimensão que exigiu tratamento próprio — porque não existia
-na origem, porque foi derivada, ou porque sustenta sozinha um critério de aceite.
 
 Dimensão-chave: **contexto completo de acesso** (`full_context_id`), usada para medir diversidade de uso por conta e para agrupar eventos por contexto na visão de multi-conta. Ela é derivada deterministicamente em `prepare_events` como assinatura JSON de `device_fingerprint + Country + Region + City + ASN + subnet` (evita ambiguidade de concatenação). A `device_fingerprint` é assinatura JSON de `Device Type + OS Name and Version + Browser Name and Version`; `subnet` normaliza IP para `/24` (IPv4) ou `/64` (IPv6).
 
