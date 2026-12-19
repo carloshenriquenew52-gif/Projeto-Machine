@@ -6,6 +6,13 @@ O detector prioriza revisão de compartilhamento de conta e multi-contas em SaaS
 
 O [RBA Dataset](https://github.com/das-group/rba-dataset) é sintetizado e histórico. O campo `Is Account Takeover` indica tomada de conta. Não há validação contra casos de compartilhamento ou multi-contas do produto. Nenhum bloqueio, MFA ou cobrança é executado.
 
+## Desenvolvedores
+
+* Pedro Gabriel Carvalho Fernandes - Modelagem e avaliação
+* Contribuidor 2
+* Contribuidor 3
+* Contribuidor 4
+
 ## Execução a partir da amostra versionada
 
 ```bash
