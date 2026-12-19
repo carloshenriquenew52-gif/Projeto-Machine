@@ -9,9 +9,9 @@ O [RBA Dataset](https://github.com/das-group/rba-dataset) é sintetizado e hist�
 ## Desenvolvedores
 
 * Pedro Gabriel Carvalho Fernandes - Modelagem e avaliação
-* Contribuidor 2
-* Contribuidor 3
-* Contribuidor 4
+* Carlos Henrique Alves Freitas - Análise de Dados
+* AURELIANO CLAUDIO DE QUEIROZ SOUSA - Documentaçao
+* Ian de Siqueira Vasconcelos - Contexto do Projeto
 
 ## Execução a partir da amostra versionada
 
