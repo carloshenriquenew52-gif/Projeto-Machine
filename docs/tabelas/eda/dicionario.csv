@@ -1,0 +1,20 @@
+campo;descricao;tipo;distintos;ausentes;ausentes_pct
+event_id;Sequência após ordenar pelo instante do login;int64;24627;0;0,0
+login_timestamp;Data e hora registradas no RBA;datetime64[us];24627;0;0,0
+account_id;Identificador de usuário no RBA;string;13380;0;0,0
+ip_address;Endereço IP sintetizado;str;17504;0;0,0
+country;Código do país;str;126;0;0,0
+region;Região da conexão;str;440;11228;45,592
+city;Cidade da conexão;str;1808;11127;45,182
+asn;Número do sistema autônomo;int64;961;0;0,0
+browser_name;Nome do navegador;str;47;0;0,0
+browser_version;Versão do navegador;str;546;575;2,335
+browser_major_ord;Versão principal do navegador;float64;58;575;2,335
+device_type;Categoria de dispositivo;str;5;1;0,004
+os_name;Nome do sistema operacional;str;22;0;0,0
+os_major_ord;Versão principal do sistema operacional;float64;40;2262;9,185
+user_agent;Identificação de software enviada pelo cliente;str;8479;0;0,0
+rtt_ms;Latência de ida e volta em milissegundos;float64;485;23638;95,984
+login_successful;Login bem-sucedido (1) ou falho (0);int64;2;0;0,0
+is_shared_ip_legit;Heurística de IP com 3 ou mais contas e sem marca de ataque no evento;int64;2;0;0,0
+is_multi_account;Tomada de conta no RBA (1), apenas indicador indireto;int64;2;0;0,0

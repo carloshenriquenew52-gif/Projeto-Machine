@@ -186,28 +186,17 @@ cython_debug/
 # ruff
 .ruff_cache/
 
-### Dados do projeto ###
-# Os dados não são versionados: reproduza com `uv run python -m src.data.download`
-# Ignora tudo dentro de /data (em qualquer nível), mantendo só os .gitkeep das pastas.
+### Somente a amostra RBA pública e o pacote auditado entram no Git. ###
 /data/**
 !/data/**/
 !/data/**/.gitkeep
-
-### Saídas da análise exploratória (notebooks/01-analise-exploratoria.ipynb) ###
-# Figuras e tabelas são regeneradas ao executar o notebook; só os .gitkeep são versionados.
-docs/imagens/eda/*
-!docs/imagens/eda/.gitkeep
-docs/tabelas/eda/*
-!docs/tabelas/eda/.gitkeep
-
-### Saídas dos notebooks de modelagem, avaliação e implantação (03/04/05 multi-contas) ###
-# Figuras, modelos treinados e métricas são regenerados ao executar os notebooks
-# (eles criam as pastas); só os .gitkeep são versionados.
-docs/imagens/modelagem/
-docs/imagens/avaliacao/
-docs/imagens/implantacao/
+!/data/raw/mmorpg_tibia_rba_multiaccount.csv
+!/data/processed/dados_preparados.csv.gz
 /models/*
 !/models/.gitkeep
+!/models/rba-v1/
 /reports/**
 !/reports/**/
 !/reports/**/.gitkeep
+!/reports/rba-v1/**
+!/reports/figures/eda/*.png

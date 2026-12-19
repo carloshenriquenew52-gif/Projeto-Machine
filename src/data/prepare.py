@@ -1,4 +1,4 @@
-"""Preparação dos dados de multi-accounting em MMORPG (Tibia)."""
+"""Preparação dos dados de multi-contas na amostra RBA."""
 
 from pathlib import Path
 
@@ -13,9 +13,11 @@ ROTULOS = ["login_successful", "is_shared_ip_legit", "is_multi_account"]
 
 
 def carregar(caminho: Path = RAW) -> pd.DataFrame:
-    df = pd.read_csv(caminho)
+    df = pd.read_csv(
+        caminho, dtype={"account_id": "string"}, keep_default_na=False, na_values=["", "-"]
+    )
     df["login_timestamp"] = pd.to_datetime(df["login_timestamp"])
-    df = df.sort_values("login_timestamp").reset_index(drop=True)
+    df = df.sort_values("login_timestamp", kind="stable").reset_index(drop=True)
     return df
 
 
@@ -27,6 +29,15 @@ def derivar_temporais(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def derivar_contexto(df: pd.DataFrame) -> pd.DataFrame:
+    for coluna in [
+        "device_type",
+        "os_name",
+        "browser_name",
+        "browser_version",
+        "country",
+        "region",
+    ]:
+        df[coluna] = df[coluna].astype("string").fillna("unknown")
     df["device_fp"] = (
         df["device_type"].astype(str)
         + "|"
@@ -49,7 +60,7 @@ def derivar_multi_conta(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def aplicar_onehot(df: pd.DataFrame) -> pd.DataFrame:
-    return pd.get_dummies(df, columns=NOMINAIS_ONEHOT, drop_first=True, dtype=int)
+    return pd.get_dummies(df, columns=NOMINAIS_ONEHOT, drop_first=False, dtype=int)
 
 
 def selecionar_colunas(df: pd.DataFrame) -> pd.DataFrame:

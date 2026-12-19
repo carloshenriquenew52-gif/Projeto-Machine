@@ -1,6 +1,6 @@
 # Metodologia
 
-O projeto será desenvolvido seguindo a metodologia de ciência de dados da área de governança de dados da organização.
+O projeto aplica o CRISP-DM. O [relatório final](relatorio-final.md) reúne as decisões e evidências de cada fase.
 
 ## CRISP-DM
 

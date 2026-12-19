@@ -1,4 +1,4 @@
-name: Account sharing model
+name: Multi-Account Detector
 
 on:
   push:
@@ -13,7 +13,8 @@ jobs:
         with:
           python-version: '3.12'
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --locked --no-group docs
-      - run: uv run --no-sync ruff check src/model/account_sharing tests/test_account_sharing.py
-      - run: uv run --no-sync ruff format --check src/model/account_sharing tests/test_account_sharing.py
-      - run: uv run --no-sync python -m pytest -q tests/test_account_sharing.py
+      - run: uv sync --locked
+      - run: uv run --no-sync ruff check src tasks.py tests
+      - run: uv run --no-sync ruff format --check src tasks.py tests
+      - run: uv run --no-sync python -m pytest -q
+      - run: uv run --no-sync mkdocs build --strict

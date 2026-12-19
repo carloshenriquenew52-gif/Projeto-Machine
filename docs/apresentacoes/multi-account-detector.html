@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi-Account Detector</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:clamp(17px,2.15vw,38px)/1.38 Arial,sans-serif;background:#123047;color:#123047}
+section{background:#f8fafb;min-height:100svh;padding:7vh 7vw 11vh;display:flex;flex-direction:column;justify-content:center;gap:3.6vh}
+section[hidden]{display:none}.capa{background:#123047;color:white}.capa p{color:#a1ddda}
+h1,h2,p{margin:0}h1{font-size:clamp(45px,7.5vw,160px);line-height:1.03;letter-spacing:-.055em}
+h2{font-size:clamp(30px,3.8vw,72px);line-height:1.13;letter-spacing:-.035em}
+p{max-width:58em}b{color:#106a63}small{font:italic .68em/1.35 Arial;color:#50697b}.capa small{color:#d7e8f1}
+table{width:100%;border-collapse:collapse;font-size:.94em;font-variant-numeric:tabular-nums}th,td{padding:.38em .6em;text-align:right;border-bottom:1px solid #bfd1d8}th{color:#1b4965}th:first-child,td:first-child{text-align:left}tr:last-child td{color:#106a63;font-weight:bold}nav{position:fixed;right:3vw;bottom:2.7vh;display:flex;gap:1em;align-items:center;font-size:17px;color:#123047;background:#f8fafb;padding:.35em .7em}button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px}button:disabled{opacity:.4}a{color:inherit}
+@media(max-width:650px){section{padding:5vh 5vw 15vh}table{font-size:14px}th,td{padding:.5em .18em}small{font-size:.8em}}
+@page{size:1280px 720px;margin:0}
+@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}nav{display:none}section,section[hidden]{display:flex;break-after:page;min-height:720px;height:720px;padding:55px 84px;gap:25px}section:last-of-type{break-after:auto}}
+</style>
+<main>
+<section class="capa">
+<h1>Multi-Account Detector</h1>
+<p>Triagem de compartilhamento de contas e multi-contas em serviços por assinatura</p>
+<small>19 de dezembro de 2026</small>
+</section>
+<section>
+<h2>Quais acessos merecem revisão?</h2>
+<p><b>Por conta</b>, o detector procura mudanças rápidas de rede ou dispositivo e mede a diversidade de contextos de acesso.</p>
+<p><b>Por contexto</b>, o detector procura várias contas que usam a mesma combinação de software, localização e rede.</p>
+<p>Uma família pode usar o mesmo computador. Uma pessoa pode viajar. Por isso, um alerta exige investigação antes de qualquer medida sobre a conta.</p>
+<small>Fonte: Multi-Account Detector, critérios de sucesso e preparação dos dados.</small>
+</section>
+<section>
+<h2>O RBA permite testar a triagem</h2>
+<p>O arquivo contém 31,3 milhões de tentativas de login com atributos sintetizados, de fevereiro de 2020 a fevereiro de 2021.</p>
+<table><tr><th>Etapa</th><th>Tentativas</th><th>Sucessos</th></tr>
+<tr><td>Treino da CLI</td><td>100.000</td><td>30.517</td></tr>
+<tr><td>Previsão na janela seguinte</td><td>100.000</td><td>29.185</td></tr>
+<tr><td>Experimento por login</td><td>24.627</td><td>9.904</td></tr></table>
+<p>O experimento cobre todo o período e inclui as 141 marcações de tomada de conta. A base não confirma compartilhamento ou multi-contas.</p>
+<small>Fontes: <a href="https://github.com/das-group/rba-dataset">RBA Dataset</a>, Wiefling e colaboradores (2022), e auditoria local das janelas.</small>
+</section>
+<section>
+<h2>A CLI sinalizou 133 contas de alto risco</h2>
+<p>Entre 22.481 contas com sucesso na segunda janela, 4.134 tiveram os dois acessos mínimos para análise.</p>
+<table><tr><th>Faixa da conta</th><th>Treino</th><th>Previsão</th></tr>
+<tr><td>Baixa</td><td>3.821</td><td>3.633</td></tr>
+<tr><td>Média</td><td>457</td><td>368</td></tr>
+<tr><td>Alta</td><td>199</td><td>133</td></tr></table>
+<p>Em uma análise separada, <b>97 dos 4.127 contextos</b> reuniram pelo menos duas contas e atingiram 55 pontos. As duas filas podem incluir os mesmos acessos.</p>
+<small>Fonte: Multi-Account Detector, auditorias de treino e previsão de 26 a 28 de fevereiro de 2021.</small>
+</section>
+<section>
+<h2>O corte muda o tamanho da fila</h2>
+<p>O experimento por login comparou a pontuação com a marca de tomada de conta nos próprios dados de ajuste. A AUC foi 0,851 e a precisão média foi 0,039.</p>
+<table><tr><th>Score por login</th><th>Alertas</th><th>Precisão</th><th>Revocação</th></tr>
+<tr><td>40 ou mais</td><td>15.440</td><td>0,90%</td><td>98,58%</td></tr>
+<tr><td>Acima de 70</td><td>5.779</td><td>1,90%</td><td>78,01%</td></tr>
+<tr><td>Acima de 80</td><td>3.165</td><td>2,43%</td><td>54,61%</td></tr></table>
+<p>Subir o corte de 70 para 80 retira 2.614 tentativas da fila e deixa de capturar 33 marcações.</p>
+<small>Fonte: Multi-Account Detector, avaliação de 24.627 tentativas. As taxas se referem apenas à tomada de conta.</small>
+</section>
+<section>
+<h2>As falhas de login mudam a avaliação</h2>
+<p>Um identificador reúne <b>11.093 tentativas sem sucesso</b>. Mantendo os scores originais, o resultado acima de 70 varia com a seleção de eventos.</p>
+<table><tr><th>Recorte</th><th>Alertas</th><th>Positivos na fila</th><th>Precisão</th></tr>
+<tr><td>Amostra completa</td><td>5.779</td><td>110</td><td>1,90%</td></tr>
+<tr><td>Sem o ID mais frequente</td><td>1.894</td><td>110</td><td>5,81%</td></tr>
+<tr><td>Apenas sucessos</td><td>1.511</td><td>109</td><td>7,21%</td></tr></table>
+<p>O resultado depende de quem entra na avaliação. Para estimar o desempenho no produto, a revisão deve incluir casos sem alerta.</p>
+<small>Fonte: Multi-Account Detector, análise de sensibilidade do indicador de tomada de conta.</small>
+</section>
+<section>
+<h2>O próximo passo é validar casos reais</h2>
+<p>O ensaio local verificou os dez requisitos funcionais. Os 29 testes passaram. O monitoramento registra falhas e desvios a cada lote.</p>
+<p><b>Segurança</b> precisa revisar casos positivos e negativos dos dois tipos de uso, com evidências independentes da pontuação.</p>
+<p><b>Produto</b> precisa aprovar os limites de erro e as condições para MFA, bloqueio ou oferta de assento. A equipe ainda precisa designar o plantão e o canal de contestação.</p>
+<p>Até a homologação, o detector funciona apenas para estudo e triagem local.</p>
+<small>Fonte: Multi-Account Detector, relatório final e registro de testes de 19 de dezembro de 2026.</small>
+</section>
+</main>
+<nav aria-label="Navegação"><button id="prev">Anterior</button><span aria-live="polite" id="num"></span><button id="next">Próximo</button></nav>
+<script>
+const slides=Array.from(document.querySelectorAll("section"));
+let i=0;
+function show(n){
+ i=Math.min(slides.length-1,Math.max(0,n));
+ slides.forEach((slide,j)=>slide.hidden=j!==i);
+ document.getElementById('num').textContent=(i+1)+' / '+slides.length;
+ document.getElementById('prev').disabled=i===0;
+ document.getElementById('next').disabled=i===slides.length-1;
+ window.scrollTo(0,0);
+}
+document.getElementById('prev').onclick=()=>show(i-1);
+document.getElementById('next').onclick=()=>show(i+1);
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight'||e.key==='PageDown')show(i+1);
+ if(e.key==='ArrowLeft'||e.key==='PageUp')show(i-1);
+});
+show(0);
+</script>
+</html>

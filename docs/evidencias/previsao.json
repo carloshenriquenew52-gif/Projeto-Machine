@@ -1,0 +1,26 @@
+{
+  "sha256_entrada": "3e8e509fedb48c1f3c1eb0e0b4bdd2f756de06564f0548d5132ca01dcb861485",
+  "inicio": "2021-02-27T16:26:47.605000+00:00",
+  "fim": "2021-02-28T23:59:58.756000+00:00",
+  "eventos": 100000,
+  "sucessos_validos": 29185,
+  "contas_distintas": 22481,
+  "contextos_distintos": 18422,
+  "contas": 4134,
+  "contextos": 4127,
+  "faixas": {
+    "low": 3633,
+    "medium": 368,
+    "high": 133
+  },
+  "suspeitos": 97,
+  "taxa_suspeitos": 0.023503755754785558,
+  "taxa_alto": 0.03217223028543783,
+  "rtt_ausente": 0.9298612300839473,
+  "rede_desconhecida": 0.0,
+  "limiares": {
+    "medium": 47.95197307783841,
+    "high": 58.48924207038418
+  },
+  "sha256_modelo": "09bde191b4f8521ff2436865e6e1d3eecc18a6b7e30559a59c330486c386682e"
+}

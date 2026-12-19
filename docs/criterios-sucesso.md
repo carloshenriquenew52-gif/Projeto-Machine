@@ -1,9 +1,8 @@
 # Critérios de sucesso
 
-O sucesso do projeto é dado pela completude dos objetivos de negócio definidos a seguir. Cada objetivo está descrito no formato de história de usuário (**Como** / **Quero** / **Para** / **Objetivo**), acompanhado dos respectivos critérios de aceite.
+Os dez itens abaixo descrevem o contrato funcional. A marca indica uma **verificação técnica em ambiente local**. Preservamos a homologação externa em uma coluna separada, pois ela exige evidência de negócio. Nenhum item recebeu aceite formal.
 
-!!! note "Escopo atual"
-    Os objetivos 1–3 cobrem a frente **`account_sharing`** (CLI, esquema RBA bruto, agregação por conta/contexto). O objetivo 4 cobre a frente **`multi_contas`** (amostra convertida, notebooks 02_prep/03–05, score 0–100 por login). Critérios permanecem desmarcados quando falta validação em dados reais/ground truth.
+A CLI é a entrega principal dos objetivos 1 a 3. O objetivo 4 documenta o experimento por login. Veja o [relatório final](relatorio-final.md) e a [avaliação](avaliacao.md).
 
 ## Visão geral
 
@@ -26,9 +25,9 @@ O sucesso do projeto é dado pela completude dos objetivos de negócio definidos
 
     **Critérios de aceite:**
 
-    - [ ] Para cada conta (`User ID`) com >= 2 logins bem-sucedidos, gerar `sharing_risk_score` (0–100), `risk_tier` (`low`/`medium`/`high`) e `recommended_action` (`allow`, `step_up_mfa`, `review_sharing_or_extra_seat`).
-    - [ ] Classificar como `high` somente quando o score >= limiar alto do treino **e** houver diversidade de contextos (>=2) **e** (>=2 dispositivos ou >=2 ASNs); classificar como `medium` quando score >= limiar médio do treino e houver diversidade de contextos.
-    - [ ] Incluir no resultado por conta as razões explicáveis (`reasons`) e os atributos de contexto usados (IPs/subnets/ASNs/países/dispositivos/trocas rápidas), exportados em CSV.
+    - [x] Para cada conta (`User ID`) com >= 2 logins bem-sucedidos, gerar `sharing_risk_score` (0–100), `risk_tier` (`low`/`medium`/`high`) e `recommended_action` (`allow`, `step_up_mfa`, `review_sharing_or_extra_seat`).
+    - [x] Classificar como `high` somente quando o score >= limiar alto do treino **e** houver diversidade de contextos (>=2) **e** (>=2 dispositivos ou >=2 ASNs); classificar como `medium` quando score >= limiar médio do treino e houver diversidade de contextos.
+    - [x] Incluir no resultado por conta as razões explicáveis (`reasons`) e os atributos de contexto usados (IPs/subnets/ASNs/países/dispositivos/trocas rápidas), exportados em CSV.
 
     **Entrega:** Código em `src/model/account_sharing/` (CLI `python -m src.model.account_sharing train|predict`) gerando `accounts.csv` e `report.json` no diretório de saída (`--output-dir`) e artefato `.joblib` no treino.
 
@@ -42,13 +41,13 @@ O sucesso do projeto é dado pela completude dos objetivos de negócio definidos
 
     **Critérios de aceite:**
 
-    - [ ] Para cada contexto (`full_context_id`) com >= 2 logins bem-sucedidos, gerar `multi_account_risk_score` (0–100), `n_unique_users` e atributos do contexto (dispositivo, país, ASN, taxa de trocas).
-    - [ ] Marcar `multi_account_suspect=true` quando `n_unique_users >= 2` e `multi_account_risk_score >= 55`, com `recommended_action=review_multi_accounting` (caso contrário `allow`), exportado em CSV.
+    - [x] Para cada contexto (`full_context_id`) com >= 2 logins bem-sucedidos, gerar `multi_account_risk_score` (0–100), `n_unique_users` e atributos do contexto (dispositivo, país, ASN, taxa de trocas).
+    - [x] Marcar `multi_account_suspect=true` quando `n_unique_users >= 2` e `multi_account_risk_score >= 55`, com `recommended_action=review_multi_accounting` (caso contrário `allow`), exportado em CSV.
 
     **Entrega:** Código em `src/model/account_sharing/` (CLI `train|predict`) gerando `contexts.csv` e `report.json` no diretório de saída (`--output-dir`).
 
     !!! warning "Ressalva"
-        O score é indicador relativo de anomalia (não probabilidade calibrada de abuso). A validação automatizada atual usa dados sintéticos; não há rótulo real de multi-conta no repositório.
+        O score é indicador relativo de anomalia (não probabilidade calibrada de abuso). A auditoria abrange o RBA sintetizado. Não há casos confirmados de abuso.
 
 ## 3. Garantir execução reproduzível do detector (CLI)
 
@@ -60,8 +59,8 @@ O sucesso do projeto é dado pela completude dos objetivos de negócio definidos
 
     **Critérios de aceite:**
 
-    - [ ] O comando `train` treina com janela histórica no esquema RBA e salva artefato `.joblib` reutilizável, além de `accounts.csv`, `contexts.csv` e `report.json`.
-    - [ ] O comando `predict` carrega artefato confiável e pontua nova janela sem retreino; a suíte automatizada do projeto passa (`uv run python -m pytest -q`).
+    - [x] O comando `train` treina com janela histórica no esquema RBA e salva artefato `.joblib` reutilizável, além de `accounts.csv`, `contexts.csv` e `report.json`.
+    - [x] O comando `predict` carrega artefato confiável e pontua nova janela sem retreino; a suíte automatizada do projeto passa (`uv run python -m pytest -q`).
 
     **Entrega:** Implementação em `src/model/account_sharing/{features,model,__main__}.py`, testes em `tests/test_account_sharing.py` (e suíte `tests/`) e instruções de execução no `README.md`.
 
@@ -75,37 +74,34 @@ O sucesso do projeto é dado pela completude dos objetivos de negócio definidos
 
     **Critérios de aceite:**
 
-    - [ ] Gerar amostra convertida versionada (`data/raw/mmorpg_tibia_rba_multiaccount.csv`) a partir do RBA oficial via `src/data/convert_rba.py` (determinístico).
-    - [ ] Executar preparação/modelagem/avaliação/implantação (notebooks 02_prep, 03, 04, 05) com score 0–100 e ações verde `<40`, amarelo `40–70`, vermelho `>70`.
-    - [ ] Registrar métricas de avaliação contra proxy (`is_multi_account` / `Is Account Takeover`) e limitações (sem ground truth real).
+    - [x] Gerar amostra convertida versionada (`data/raw/mmorpg_tibia_rba_multiaccount.csv`) a partir do RBA oficial via `src/data/convert_rba.py` (determinístico).
+    - [x] Executar preparação/modelagem/avaliação/implantação (notebooks 02_prep, 03, 04, 05) com score 0–100 e ações verde `<40`, amarelo `40–70`, vermelho `>70`.
+    - [x] Registrar métricas de avaliação contra proxy (`is_multi_account` / `Is Account Takeover`) e limitações (sem ground truth real).
 
     **Entrega:** `src/data/convert_rba.py`, `src/data/prepare.py`, `src/model/multi_contas.py`, notebooks 02_prep/03/04/05 executados, testes `tests/test_multi_contas.py`.
 
     !!! warning "Ressalva"
-        A avaliação atual usa proxy (`Is Account Takeover`) com base rara (0,6%) e não comprova detecção de compartilhamento/multi-conta real. Artefatos `models/`/`reports` podem não estar versionados.
+        A avaliação atual usa proxy (`Is Account Takeover`) com base rara (0,6%) e não comprova detecção de compartilhamento/multi-conta real. As versões auditadas estão em `models/rba-v1/` e `reports/rba-v1/`.
 
 ---
 
 ## Consolidado dos critérios de aceite
 
-| Objetivo | Critérios de aceite | Concluídos | Observação |
-|:---|:-:|:-:|:---|
-| 1. Detectar compartilhamento de conta | 3 | 0 | Implementado no código/CLI; validação em dados reais pendente. |
-| 2. Detectar multi-contas por contexto | 2 | 0 | Implementado no código/CLI; validação em dados reais pendente. |
-| 3. Garantir execução reproduzível do detector (CLI) | 2 | 0 | CLI/testes existem; execução validada em dado real/rotulado pendente. |
-| 4. Validar frente multi-contas por score de risco (notebooks) | 3 | 0 | Pipeline/notebooks executados e métricas registradas; falta validação com ground truth real e homologação de limiares. |
-| **Total** | **10** | **0** | |
+| Objetivo | Verificados localmente | Homologados | Evidência |
+|---|---:|---:|---|
+| 1. Contas | 3/3 | 0/3 | 4.134 contas elegíveis com score, regra de diversidade, ação e explicação conferidos na previsão |
+| 2. Contextos | 2/2 | 0/2 | 4.127 contextos elegíveis, 97 com duas ou mais contas e score ≥ 55 |
+| 3. Reprodução | 2/2 | 0/2 | Dois lotes distintos de 100.000 eventos, mesmo artefato e limiares, [testes](evidencias/pytest.txt) |
+| 4. Experimento | 3/3 | 0/3 | Conversão integral, amostra de 24.627, notebooks executados, [métricas e limites](avaliacao.md) |
+| **Total** | **10/10** | **0/10** | O registro de aceite operacional continua aberto. |
 
-## Pendências de dados
+O auditor em `src/operacao/auditar.py` refaz a contagem de entidades elegíveis nos eventos de origem e compara chaves, volumes, faixas, ações e campos dos CSVs. Os resultados agregados ficam em `reports/rba-v1/treino/` e `reports/rba-v1/previsao/`.
 
-Critérios em aberto que **não dependem apenas de análise**, e sim de dado/decisão externa.
+## Condições de homologação
 
-| # | Pendência | Destrava |
-|:-:|:---|:---|
-| 1 | Extração real/atualizada do RBA (ou logs reais do produto) disponível em `data/external/` | Execução/validação do detector em dados reais (Objs. 1–3) |
-| 2 | Rótulos/ground truth de compartilhamento e multi-conta (ou casos confirmados) | Medição de precisão/recall e calibração dos limiares/scores (Objs. 1–4) |
-| 3 | Política de negócio para ação por faixa de risco (MFA, bloqueio, assento extra) | Homologação operacional das ações recomendadas (Objs. 1–4) |
-| 4 | Responsável/área para validação de falsos positivos e aceite operacional | Fechamento dos critérios e decisão de implantação |
+- [ ] Obter logs atuais autorizados do produto e definir duração e frequência das janelas. O RBA histórico atende à execução acadêmica.
+- [ ] Revisar positivos e negativos de cada alvo, incluindo amostra sem alerta, e [medir os erros](avaliacao.md) em janela posterior.
+- [ ] Aprovar a capacidade de revisão, os limites aceitáveis de erro e as condições de MFA, bloqueio e oferta de assento.
+- [ ] Registrar responsável, contato de plantão, procedimento de contestação, versão avaliada e decisão de aceite.
 
-!!! info "Fonte"
-    Critérios definidos com base no comportamento implementado no repositório (`README.md`, `src/model/account_sharing/`, `src/model/multi_contas.py`, notebooks 02–05) e no estado atual das evidências. Não há ata/termo formal de requisitos versionado.
+Os cargos na página da equipe descrevem a participação no projeto. Não atribuem autorização operacional.

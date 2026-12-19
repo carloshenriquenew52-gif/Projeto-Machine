@@ -1,0 +1,22 @@
+{
+  "command": "predict",
+  "input_events": 100000,
+  "scored_accounts": 4134,
+  "scored_contexts": 4127,
+  "training_metrics": {
+    "account_sharing": {
+      "entities": 4477,
+      "n_clusters": 3,
+      "silhouette": 0.5762285531837419
+    },
+    "multi_accounting": {
+      "entities": 4536,
+      "n_clusters": 3,
+      "silhouette": 0.6481111445915848
+    }
+  },
+  "sharing_thresholds": {
+    "medium": 47.95197307783841,
+    "high": 58.48924207038418
+  }
+}

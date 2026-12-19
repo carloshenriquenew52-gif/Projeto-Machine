@@ -90,10 +90,7 @@ def transformar_matriz(df: pd.DataFrame, scaler, medianas: pd.Series, atributos:
     Colunas uma-hot que só existiam em algumas categorias do treino (um país ou
     região que não aparece no lote novo) entram como zero, como no `handle_unknown`.
     """
-    faltando = [c for c in atributos if c not in df.columns]
-    if faltando:
-        df = df.assign(**dict.fromkeys(faltando, 0.0))
-    X = df[atributos].astype(float).copy()
+    X = df.reindex(columns=atributos, fill_value=0.0).astype(float)
     X = X.fillna(medianas)
     return pd.DataFrame(scaler.transform(X), columns=atributos, index=df.index)
 
@@ -114,11 +111,11 @@ def rotulos_dbscan(dbscan: DBSCAN, X: pd.DataFrame) -> pd.Series:
     """Rótulo DBSCAN para pontos novos: o do primeiro núcleo a até `eps` (-1 se não houver)."""
     if len(dbscan.components_) == 0:
         return pd.Series(-1, index=X.index)
-    _, indices = NearestNeighbors(radius=dbscan.eps).fit(dbscan.components_).radius_neighbors(X)
-    rotulos = np.full(len(X), -1)
-    for i, idx in enumerate(indices):
-        if len(idx):
-            rotulos[i] = dbscan.labels_[idx[0]]  # rótulo do núcleo mais próximo a até eps
+    # components_ indexa apenas os núcleos. labels_ indexa todo o treino.
+    vizinhos = NearestNeighbors(n_neighbors=1).fit(dbscan.components_)
+    distancias, indices = vizinhos.kneighbors(X.to_numpy())
+    originais = dbscan.core_sample_indices_[indices[:, 0]]
+    rotulos = np.where(distancias[:, 0] <= dbscan.eps, dbscan.labels_[originais], -1)
     return pd.Series(rotulos, index=X.index)
 
 
